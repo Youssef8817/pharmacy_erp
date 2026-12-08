@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy ERP Public API
+  version: 1.0.0
+paths:
+  /api/public/v1/drugs:
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+  /api/public/v1/pharmacies:
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+  /api/public/v1/availability/changes:
+    get:
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 500 } }
+      responses:
+        '200': { description: OK }
