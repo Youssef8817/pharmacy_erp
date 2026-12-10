@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\ApiKeyMiddleware;
+use App\Http\Middleware\RateLimitMiddleware;
+use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,8 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['apikey' => \App\Http\Middleware\ApiKeyMiddleware::class]);
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'apikey' => ApiKeyMiddleware::class,
+            'role' => RoleMiddleware::class,
+            'ratelimit' => RateLimitMiddleware::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

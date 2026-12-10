@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "Pharmacy ERP — Public API (Postman Collection)",
+    "description": "Postman collection for the public API contract `/api/public/v1`. Based on `back/docs/openapi.yaml`.\n\nAuthentication: Use `X-API-Key` header (issued by admin per consumer).\nBase URL: `http://127.0.0.1:8000/api`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "List Drugs (snapshot)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/drugs",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}",
+                "description": "API Key issued per consumer"
+              }
+            ],
+            "description": "Full snapshot of drug catalog. First request omits `cursor`. Subsequent pages use `next_cursor` from previous response."
+          }
+        },
+        {
+          "name": "List Drugs (delta page with cursor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/drugs?cursor={{nextCursor}}",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Fetch next page using `next_cursor` from previous response. Idempotent: same page twice is safe."
+          }
+        },
+        {
+          "name": "List Drugs (invalid API key → 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/drugs",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "invalid-key"
+              }
+            ],
+            "description": "Negative test: expect 401 Unauthorized."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pharmacies",
+      "item": [
+        {
+          "name": "List Pharmacies (snapshot)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/pharmacies",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "List published pharmacies (includes unpublish events). First request omits `cursor`."
+          }
+        },
+        {
+          "name": "List Pharmacies (delta page with cursor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/pharmacies?cursor={{nextCursor}}",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Fetch next page using `next_cursor`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Availability Feed",
+      "item": [
+        {
+          "name": "Availability Changes (snapshot)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/availability/changes?limit=500",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Delta feed of availability changes. Returns only rows where status changed. First request omits `cursor`."
+          }
+        },
+        {
+          "name": "Availability Changes (delta page with cursor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/availability/changes?cursor={{nextCursor}}&limit=500",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Fetch next page of availability changes. Use `has_more` to continue immediately without waiting 60s."
+          }
+        },
+        {
+          "name": "Availability Changes (idempotency test)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/availability/changes?cursor={{nextCursor}}&limit=500",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Send same page twice — must return same results safely (idempotent)."
+          }
+        },
+        {
+          "name": "Availability Changes (deleted / unpublished event)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/availability/changes?cursor={{nextCursor}}&limit=500",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Look for items with `deleted: true` or `is_published: false` in the feed (not removed from feed)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservations (Should)",
+      "item": [
+        {
+          "name": "Create Reservation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/public/v1/reservations",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacy_id\": 1,\n  \"drug_id\": 1001,\n  \"qty\": 2,\n  \"patient_name\": \"أحمد محمد\",\n  \"phone\": \"+201234567890\"\n}"
+            },
+            "description": "Create a patient reservation (pending). Stock is reserved only on accept. Expires after 2 hours."
+          }
+        },
+        {
+          "name": "Get Reservation by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/v1/reservations/{{reservationId}}",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "description": "Check reservation status (pending → accepted | rejected | expired)."
+          }
+        },
+        {
+          "name": "Create Reservation (validation error → 422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/public/v1/reservations",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacy_id\": 0,\n  \"drug_id\": 0,\n  \"qty\": 0\n}"
+            },
+            "description": "Negative test: expect 422 Validation Error (qty minimum 1, required fields)."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "type": "string",
+      "description": "Set your X-API-Key here (issued by pharmacy admin)"
+    },
+    {
+      "key": "nextCursor",
+      "value": "",
+      "type": "string",
+      "description": "Set from previous response's `next_cursor`"
+    },
+    {
+      "key": "reservationId",
+      "value": "",
+      "type": "string",
+      "description": "Set from Create Reservation response `id`"
+    }
+  ],
+  "auth": null
+}

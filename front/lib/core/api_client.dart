@@ -1,18 +1,34 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'api_client_interface.dart';
 
-class ApiClient {
+class ApiClient implements ApiClientInterface {
   final Dio dio;
-  final FlutterSecureStorage storage = const FlutterSecureStorage();
-  ApiClient({String baseUrl = 'http://127.0.0.1:8000/api'})
-      : dio = Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 15))) {
-    dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) async {
-      final t = await storage.read(key: 'token');
-      if (t != null) o.headers['Authorization'] = 'Bearer $t';
-      return h.next(o);
-    }));
+  final FlutterSecureStorage storage;
+
+  ApiClient({required this.dio, required this.storage});
+
+  @override
+  Future<Response<dynamic>> get(String path, {Map<String, dynamic>? queryParameters}) {
+    return dio.get(path, queryParameters: queryParameters);
   }
 
+  @override
+  Future<Response<dynamic>> post(String path, {dynamic data}) {
+    return dio.post(path, data: data);
+  }
+
+  @override
+  Future<Response<dynamic>> put(String path, {dynamic data}) {
+    return dio.put(path, data: data);
+  }
+
+  @override
+  Future<Response<dynamic>> delete(String path) {
+    return dio.delete(path);
+  }
+
+  @override
   Future<void> setToken(String? t) async {
     if (t == null) {
       await storage.delete(key: 'token');

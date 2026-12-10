@@ -1,13 +1,22 @@
-import 'package:dio/dio.dart';
+import 'package:front/core/api_client_interface.dart';
 import '../models/drug.dart';
 
 class DrugRepository {
-  final Dio dio;
-  DrugRepository(this.dio);
-  Future<({List<Drug> items, String? nextCursor, bool hasMore})> list({String? cursor}) async {
-    final res = await dio.get('/public/v1/drugs', queryParameters: {if (cursor != null) 'cursor': cursor});
-    final data = res.data as Map<String, dynamic>;
-    final items = (data['items'] as List).map((e) => Drug.fromJson(e)).toList();
-    return (items: items, nextCursor: data['next_cursor']?.toString(), hasMore: data['has_more'] == true);
+  final ApiClientInterface apiClient;
+  DrugRepository(this.apiClient);
+
+  Future<PaginatedDrugResponse> list({String? cursor}) async {
+    final res = await apiClient.get('/public/v1/drugs', queryParameters: {if (cursor != null) 'cursor': cursor});
+    return PaginatedDrugResponse.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<PaginatedDrugResponse> search(String query) async {
+    final res = await apiClient.get('/api/v1/drugs', queryParameters: {'q': query});
+    return PaginatedDrugResponse.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<Drug> getById(int id) async {
+    final res = await apiClient.get('/public/v1/drugs/$id');
+    return Drug.fromJson(res.data as Map<String, dynamic>);
   }
 }

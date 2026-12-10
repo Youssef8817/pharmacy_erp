@@ -1,10 +1,13 @@
 <?php
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
-    public function up(): void {
+return new class extends Migration
+{
+    public function up(): void
+    {
         Schema::create('pharmacies', function (Blueprint $table) {
             $table->id();
             $table->string('name');
@@ -18,10 +21,10 @@ return new class extends Migration {
             $table->timestamp('last_activity_at')->nullable();
             $table->timestamps();
         });
-        // users table created by default Laravel migration; altered below via separate migration
     }
-    public function down(): void {
-        Schema::dropIfExists('users');
+
+    public function down(): void
+    {
         Schema::dropIfExists('pharmacies');
     }
 };

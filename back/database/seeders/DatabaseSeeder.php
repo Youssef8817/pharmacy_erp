@@ -1,9 +1,15 @@
 <?php
+
 namespace Database\Seeders;
+
 use Illuminate\Database\Seeder;
 
-class DatabaseSeeder extends Seeder {
-    public function run(): void {
-        $this->call([PharmacySeeder::class, DrugSeeder::class]);
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $this->call([
+            DemoDataSeeder::class,
+        ]);
     }
 }

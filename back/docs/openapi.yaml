@@ -1,24 +1,544 @@
 openapi: 3.0.3
 info:
   title: Pharmacy ERP Public API
-  version: 1.0.0
+  version: v1.1.0
+  description: |
+    Public API for pharmacy inventory availability and reservations.
+    Base URL: `/api/public/v1`
+    Authentication: `X-API-Key` header (consumer ApiClient key issued by admin).
+    Rate limited per key. HTTPS only.
+    Sync semantics: no cursor = full snapshot of current rows; with cursor =
+    rows whose status OR price changed since the cursor. Deleted drugs are
+    included with `deleted: true` (never silently dropped). Reservations are
+    authenticated by the consumer key only, and the public reservation
+    representation never contains patient PII.
+servers:
+  - url: http://localhost:8000/api
+    description: Local development server
+  - url: https://api.pharmacy-erp.example.com/api
+    description: Production server
+
+security:
+  - ApiKeyAuth: []
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API Key issued per consumer (pharmacy_finder app, etc.)
+
+  parameters:
+    CursorParam:
+      name: cursor
+      in: query
+      description: Opaque cursor for pagination. Returned as `next_cursor` from previous page. First request omits cursor for full snapshot.
+      schema:
+        type: string
+      example: "eyJ1IjoiMjAyNi0xMi0wOFQxMjoyOTo1MFoiLCJpIjo5OTF9"
+    LimitParam:
+      name: limit
+      in: query
+      description: Maximum items per page (max 500 for availability feed)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 500
+
+  schemas:
+    # ===== COMMON =====
+    ErrorResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+        retry_after:
+          type: integer
+          description: Seconds to wait before retrying (429 responses only).
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    PaginatedResponse:
+      type: object
+      required:
+        - items
+        - next_cursor
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque cursor for next page. Null if no more pages.
+        has_more:
+          type: boolean
+          description: If true, continue fetching immediately (no 60s wait).
+
+    # ===== DRUGS (Catalog) =====
+    Drug:
+      type: object
+      required:
+        - id
+        - name_ar
+        - name_en
+        - active_ingredient
+        - form
+        - strength
+        - price
+        - barcodes
+        - deleted
+        - updated_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        name_ar:
+          type: string
+        name_en:
+          type: string
+          nullable: true
+        active_ingredient:
+          type: string
+          nullable: true
+        form:
+          type: string
+          nullable: true
+          description: e.g., tablet, capsule, syrup
+        strength:
+          type: string
+          nullable: true
+          description: e.g., 500mg
+        price:
+          type: number
+          format: double
+          description: Catalog selling price (decimal).
+        barcodes:
+          type: array
+          items:
+            type: string
+          description: EAN/GTIN barcodes
+        deleted:
+          type: boolean
+          description: Soft delete flag. Deleted drugs remain in the feed with deleted=true so consumers can hide them via delta sync.
+        updated_at:
+          type: string
+          format: date-time
+
+    DrugsResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Drug'
+
+    # ===== PHARMACIES =====
+    PharmacyWorkingHours:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+        minItems: 2
+        maxItems: 2
+      description: Map of day (sat, sun, mon, tue, wed, thu, fri) to [open, close] times.
+
+    Pharmacy:
+      type: object
+      required:
+        - id
+        - name
+        - address
+        - lat
+        - lng
+        - phone
+        - is_24h
+        - working_hours
+        - is_published
+        - last_activity_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        address:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        phone:
+          type: string
+          nullable: true
+        is_24h:
+          type: boolean
+        working_hours:
+          $ref: '#/components/schemas/PharmacyWorkingHours'
+        is_published:
+          type: boolean
+          description: Whether pharmacy publishes availability to patient app.
+        last_activity_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last availability change. If older than 48h, pharmacy considered stale.
+
+    PharmaciesResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Pharmacy'
+
+    # ===== AVAILABILITY =====
+    AvailabilityStatus:
+      type: string
+      enum:
+        - in_stock
+        - low
+        - out
+      description: |
+        - in_stock: quantity >= threshold (default 10)
+        - low: 1 to threshold - 1
+        - out: 0
+        Computed from valid (non-expired) batches only.
+
+    AvailabilityChange:
+      type: object
+      required:
+        - pharmacy_id
+        - branch_id
+        - drug_id
+        - status
+        - price
+        - updated_at
+        - is_published
+      properties:
+        pharmacy_id:
+          type: integer
+          format: int64
+        branch_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: Owning branch (null for legacy rows without a branch).
+        drug_id:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/AvailabilityStatus'
+        price:
+          type: number
+          format: double
+          description: Current selling price (decimal). No cost or quantity exposed.
+        updated_at:
+          type: string
+          format: date-time
+          description: When this status or price last changed.
+        is_published:
+          type: boolean
+          description: Whether the owning pharmacy is currently published.
+
+    AvailabilityChangesResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AvailabilityChange'
+
+    # ===== RESERVATIONS (Should) =====
+    ReservationStatus:
+      type: string
+      enum:
+        - pending
+        - accepted
+        - rejected
+        - expired
+
+    CreateReservationRequest:
+      type: object
+      description: Provide exactly one of pharmacy_id (published branch resolved server-side) or branch_id. Authenticated by the consumer ApiClient key only.
+      required:
+        - drug_id
+        - qty
+      properties:
+        pharmacy_id:
+          type: integer
+          format: int64
+          nullable: true
+        branch_id:
+          type: integer
+          format: int64
+          nullable: true
+        drug_id:
+          type: integer
+          format: int64
+        qty:
+          type: integer
+          minimum: 1
+        patient_name:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        external_ref:
+          type: string
+          nullable: true
+          description: Consumer-side reference stored on the reservation (never returned by the public status endpoint).
+
+    Reservation:
+      type: object
+      description: Public reservation representation. Never contains patient PII (patient_name, phone) or stock internals.
+      required:
+        - id
+        - pharmacy_id
+        - drug_id
+        - qty
+        - status
+        - expires_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        pharmacy_id:
+          type: integer
+          format: int64
+        branch_id:
+          type: integer
+          format: int64
+          nullable: true
+        drug_id:
+          type: integer
+          format: int64
+        qty:
+          type: integer
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        expires_at:
+          type: string
+          format: date-time
+          description: Reservation expires after 2 hours if not accepted.
+        pickup_deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set on acceptance; stock is held until this time.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
 paths:
-  /api/public/v1/drugs:
+  /public/v1/drugs:
     get:
+      summary: Get drug catalog (snapshot then delta, includes deleted rows)
+      description: Deleted and soft-deleted drugs are included with deleted=true so consumers can remove them locally.
+      operationId: listDrugs
+      tags:
+        - Catalog
+      security:
+        - ApiKeyAuth: []
       parameters:
-        - { name: cursor, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/CursorParam'
       responses:
-        '200': { description: OK }
-  /api/public/v1/pharmacies:
+        '200':
+          description: Paginated drug list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrugsResponse'
+        '401':
+          description: Invalid or missing API Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /public/v1/pharmacies:
     get:
+      summary: Get published pharmacies (includes unpublish events)
+      operationId: listPharmacies
+      tags:
+        - Pharmacies
+      security:
+        - ApiKeyAuth: []
       parameters:
-        - { name: cursor, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/CursorParam'
       responses:
-        '200': { description: OK }
-  /api/public/v1/availability/changes:
+        '200':
+          description: Paginated pharmacy list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmaciesResponse'
+        '401':
+          description: Invalid or missing API Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /public/v1/availability/changes:
     get:
+      summary: Get availability feed (snapshot, then delta of status or price changes)
+      description: Without cursor returns all current rows. With cursor returns rows whose status or price changed since the cursor.
+      operationId: listAvailabilityChanges
+      tags:
+        - Availability
+      security:
+        - ApiKeyAuth: []
       parameters:
-        - { name: cursor, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, default: 500 } }
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/LimitParam'
       responses:
-        '200': { description: OK }
+        '200':
+          description: Availability changes feed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityChangesResponse'
+        '401':
+          description: Invalid or missing API Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /public/v1/reservations:
+    post:
+      summary: Create a reservation (Should)
+      description: Authenticated by the consumer ApiClient key only. Send pharmacy_id (its published branch is resolved server-side) or branch_id. Response is the PII-free public representation.
+      operationId: createReservation
+      tags:
+        - Reservations
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: Reservation created (pending)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '401':
+          description: Invalid or missing API Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /public/v1/reservations/{id}:
+    get:
+      summary: Get reservation status (Should)
+      description: Public representation only — never includes patient_name, phone, external_ref, or stock internals. Staff full-record access is the authenticated internal endpoint.
+      operationId: getReservation
+      tags:
+        - Reservations
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Public reservation status (PII-free)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '401':
+          description: Invalid or missing API Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Reservation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+tags:
+  - name: Catalog
+    description: Drug catalog (public, read-only)
+  - name: Pharmacies
+    description: Published pharmacies
+  - name: Availability
+    description: Real-time availability feed (delta sync)
+  - name: Reservations
+    description: Patient reservations (Should)
