@@ -1,17 +1,19 @@
 import 'package:front/core/api_client_interface.dart';
-import '../models/pharmacy.dart';
+import 'package:front/core/json_helpers.dart';
+import 'package:front/features/catalog/data/models/pharmacy.dart';
 
 class PharmacyRepository {
-  final ApiClientInterface apiClient;
-  PharmacyRepository(this.apiClient);
+  final ApiClientInterface _api;
 
+  PharmacyRepository(this._api);
+
+  /// Public cursor feed: `GET /public/v1/pharmacies?cursor=…`.
   Future<PaginatedPharmacyResponse> list({String? cursor}) async {
-    final res = await apiClient.get('/public/v1/pharmacies', queryParameters: {if (cursor != null) 'cursor': cursor});
-    return PaginatedPharmacyResponse.fromJson(res.data as Map<String, dynamic>);
-  }
-
-  Future<Pharmacy> getById(int id) async {
-    final res = await apiClient.get('/public/v1/pharmacies/$id');
-    return Pharmacy.fromJson(res.data as Map<String, dynamic>);
+    final res = await _api.get(
+      '/public/v1/pharmacies',
+      queryParameters: cursor != null ? {'cursor': cursor} : null,
+      extra: {'skipAuth': true},
+    );
+    return PaginatedPharmacyResponse.fromJson(bodyMap(res.data));
   }
 }

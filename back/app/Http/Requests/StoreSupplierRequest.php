@@ -18,6 +18,10 @@ class StoreSupplierRequest extends FormRequest
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:500',
+            'tax_id' => 'nullable|string|max:50',
+            'contact_person' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:1000',
+            'opening_balance' => 'nullable|numeric',
         ];
     }
 }

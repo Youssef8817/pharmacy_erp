@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:front/core/cubits.dart';
-import 'package:front/features/catalog/data/models/branch.dart';
-import 'package:front/features/pharma_finder/data/models/pharma_finder_models.dart';
+import 'package:front/features/pharma_finder/cubit/pharma_finder_cubit.dart';
+import 'package:front/features/pharma_finder/cubit/pharma_finder_state.dart';
+import 'package:front/l10n/app_localizations.dart';
 
 class SearchInsightsScreen extends StatefulWidget {
   const SearchInsightsScreen({super.key});
@@ -12,278 +12,126 @@ class SearchInsightsScreen extends StatefulWidget {
 }
 
 class _SearchInsightsScreenState extends State<SearchInsightsScreen> {
-  int _days = 30;
-  int? _selectedBranchId;
+  final _daysController = TextEditingController(text: '30');
+  final _branchIdController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PharmaFinderCubit>().getSearchInsights();
+    });
+  }
+
+  @override
+  void dispose() {
+    _daysController.dispose();
+    _branchIdController.dispose();
+    super.dispose();
+  }
+
+  void _load() {
+    final days = int.tryParse(_daysController.text.trim()) ?? 30;
+    final branchId = _branchIdController.text.trim().isEmpty
+        ? null
+        : int.tryParse(_branchIdController.text.trim());
+    context.read<PharmaFinderCubit>().getSearchInsights(
+      days: days.clamp(1, 365),
+      branchId: branchId,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<BranchesCubit, BranchesState>(
-      builder: (context, branchesState) {
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('رؤى الطلب على البحث'),
-            actions: [
-              PopupMenuButton<int>(
-                initialValue: _days,
-                onSelected: (value) {
-                  setState(() => _days = value);
-                  context.read<PharmaFinderCubit>().getSearchInsights(branchId: _selectedBranchId, days: _days);
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 7, child: Text('آخر 7 أيام')),
-                  const PopupMenuItem(value: 30, child: Text('آخر 30 يوماً')),
-                  const PopupMenuItem(value: 90, child: Text('آخر 90 يوماً')),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.date_range),
-                      const SizedBox(width: 8),
-                      Text('$_days يوم'),
-                    ],
-                  ),
-                ),
-              ),
-              if (branchesState.items.isNotEmpty)
-                PopupMenuButton<int?>(
-                  initialValue: _selectedBranchId,
-                  onSelected: (value) {
-                    setState(() => _selectedBranchId = value);
-                    context.read<PharmaFinderCubit>().getSearchInsights(branchId: _selectedBranchId, days: _days);
-                  },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem<int?>(
-                      value: null,
-                      child: Text('جميع الفروع'),
-                    ),
-                    ...branchesState.items.map((b) => PopupMenuItem<int?>(
-                      value: b.id,
-                      child: Text(b.name),
-                    )),
-                  ],
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.filter_list),
-                        const SizedBox(width: 8),
-                        Text(_selectedBranchId == null
-                            ? 'جميع الفروع'
-                            : branchesState.items.firstWhere((b) => b.id == _selectedBranchId).name),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          body: _buildInsightsList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildInsightsList() {
-    return BlocBuilder<PharmaFinderCubit, PharmaFinderState>(
-      builder: (context, state) {
-        if (state is PharmaFinderLoading) {
-          return const Center(child: CircularProgressIndicator());
-        } else if (state is PharmaFinderError) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                const SizedBox(height: 16),
-                Text('خطأ: ${state.message}'),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => context.read<PharmaFinderCubit>().getSearchInsights(branchId: _selectedBranchId, days: _days),
-                  child: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
-          );
-        } else if (state is SearchInsightsLoaded) {
-          return _buildInsightsListContent(context, state.response);
-        }
-        return const Center(child: Text('اختر فترة وفرع لعرض الرؤى'));
-      },
-    );
-  }
-
-  Widget _buildInsightsListContent(BuildContext context, SearchInsightsResponse response) {
-    final insights = response.insights;
-    if (insights.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text('لا توجد بيانات بحث متاحة'),
-            SizedBox(height: 8),
-            Text('ستظهر البيانات هنا عند استخدام ميزة البحث'),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        // Summary Card
-        Card(
-          margin: const EdgeInsets.all(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.searchInsightsTitle)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 Expanded(
-                  child: _SummaryItem(
-                    label: 'إجمالي البحث',
-                    value: '${insights.fold<int>(0, (sum, i) => sum + i.searchCount)}',
-                    icon: Icons.search,
-                    color: Colors.blue,
+                  child: TextField(
+                    controller: _daysController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.periodDays,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: _SummaryItem(
-                    label: 'نسبة النجاح',
-                    value: insights.isNotEmpty
-                        ? '${(insights.fold<double>(0, (sum, i) => sum + i.successRate) / insights.length).toStringAsFixed(1)}%'
-                        : '0%',
-                    icon: Icons.check_circle,
-                    color: Colors.green,
+                  child: TextField(
+                    controller: _branchIdController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.drugIdLabel,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
                   ),
                 ),
-                Expanded(
-                  child: _SummaryItem(
-                    label: 'الاستعلامات الفريدة',
-                    value: '${insights.length}',
-                    icon: Icons.list,
-                    color: Colors.purple,
-                  ),
-                ),
+                const SizedBox(width: 8),
+                FilledButton(onPressed: _load, child: Text(l10n.loadReport)),
               ],
             ),
           ),
-        ),
-
-        // Insights List
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: insights.length,
-            itemBuilder: (context, index) {
-              final insight = insights[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: _getSuccessRateColor(insight.successRate).withValues(alpha: 0.1),
-                    child: Icon(
-                      _getSuccessRateIcon(insight.successRate),
-                      color: _getSuccessRateColor(insight.successRate),
-                    ),
-                  ),
-                  title: Text(insight.query),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Row(
+          Expanded(
+            child: BlocBuilder<PharmaFinderCubit, PharmaFinderState>(
+              builder: (context, state) {
+                if (state.status == InsightsStatus.loading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state.status == InsightsStatus.error) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          _MetricChip(
-                            label: 'بحث',
-                            value: '${insight.searchCount}',
-                            color: Colors.blue,
+                          Text(
+                            state.error ?? l10n.genericError,
+                            textAlign: TextAlign.center,
                           ),
-                          const SizedBox(width: 8),
-                          _MetricChip(
-                            label: 'ناجح',
-                            value: '${insight.successfulSearches}',
-                            color: Colors.green,
-                          ),
-                          const SizedBox(width: 8),
-                          _MetricChip(
-                            label: 'النسبة',
-                            value: '${insight.successRate.toStringAsFixed(1)}%',
-                            color: _getSuccessRateColor(insight.successRate),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _load,
+                            child: Text(l10n.retry),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                  trailing: insight.successRate < 50
-                      ? Icon(Icons.warning, color: Colors.orange, size: 20)
-                      : null,
-                ),
-              );
-            },
+                    ),
+                  );
+                }
+                final response = state.response;
+                if (response == null || response.insights.isEmpty) {
+                  return Center(child: Text(l10n.noInsights));
+                }
+                return ListView.builder(
+                  itemCount: response.insights.length,
+                  itemBuilder: (_, i) {
+                    final insight = response.insights[i];
+                    return ListTile(
+                      leading: CircleAvatar(child: Text('${i + 1}')),
+                      title: Text('${l10n.searchQuery}: ${insight.query}'),
+                      subtitle: Text(
+                        '${l10n.searchCount}: ${insight.searchCount} · '
+                        '${l10n.successfulSearches}: ${insight.successfulSearches}',
+                      ),
+                      trailing: Text(
+                        '${l10n.successRate}: ${insight.successRate.toStringAsFixed(1)}%',
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Color _getSuccessRateColor(double rate) {
-    if (rate >= 80) return Colors.green;
-    if (rate >= 50) return Colors.orange;
-    return Colors.red;
-  }
-
-  IconData _getSuccessRateIcon(double rate) {
-    if (rate >= 80) return Icons.check_circle;
-    if (rate >= 50) return Icons.warning;
-    return Icons.cancel;
-  }
-}
-
-class _SummaryItem extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  const _SummaryItem({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: color, size: 32),
-        const SizedBox(height: 8),
-        Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: color)),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    );
-  }
-}
-
-class _MetricChip extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  const _MetricChip({required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        '$label: $value',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w500,
-        ),
+        ],
       ),
     );
   }

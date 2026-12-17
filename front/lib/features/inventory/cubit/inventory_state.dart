@@ -1,113 +1,93 @@
 import 'package:equatable/equatable.dart';
 import 'package:front/features/inventory/data/models/purchase.dart';
 import 'package:front/features/inventory/data/models/stock_batch.dart';
-import 'package:front/features/inventory/data/models/stock_adjustment.dart';
+import 'package:front/features/reports/data/models/report.dart';
 
-abstract class PurchasesState extends Equatable {
-  const PurchasesState();
-
-  @override
-  List<Object?> get props => [];
-}
-
-class PurchasesInitial extends PurchasesState {}
-
-class PurchasesLoading extends PurchasesState {}
-
-class PurchasesLoaded extends PurchasesState {
-  final List<Purchase> items;
-  final String? nextCursor;
-  final bool hasMore;
-
-  const PurchasesLoaded({
-    required this.items,
-    this.nextCursor,
-    this.hasMore = false,
-  });
-
-  @override
-  List<Object?> get props => [items, nextCursor, hasMore];
-}
-
-class PurchasesError extends PurchasesState {
-  final String message;
-
-  const PurchasesError(this.message);
-
-  @override
-  List<Object?> get props => [message];
-}
+enum InventoryStatus { initial, loading, loaded, error }
 
 class StockBatchesState extends Equatable {
-  final List<StockBatch> items;
-  final String? nextCursor;
-  final bool hasMore;
-  final bool isLoading;
+  final InventoryStatus status;
+  final List<LowStockItem> lowStock;
+  final List<StockBatch> nearExpiry;
   final String? error;
 
   const StockBatchesState({
-    this.items = const [],
-    this.nextCursor,
-    this.hasMore = false,
-    this.isLoading = false,
+    this.status = InventoryStatus.initial,
+    this.lowStock = const [],
+    this.nearExpiry = const [],
     this.error,
   });
 
   StockBatchesState copyWith({
-    List<StockBatch>? items,
-    String? nextCursor,
-    bool? hasMore,
-    bool? isLoading,
-    String? error,
+    InventoryStatus? status,
+    List<LowStockItem>? lowStock,
+    List<StockBatch>? nearExpiry,
+    Object? error = _unset,
   }) {
     return StockBatchesState(
-      items: items ?? this.items,
-      nextCursor: nextCursor ?? this.nextCursor,
-      hasMore: hasMore ?? this.hasMore,
-      isLoading: isLoading ?? this.isLoading,
-      error: error ?? this.error,
+      status: status ?? this.status,
+      lowStock: lowStock ?? this.lowStock,
+      nearExpiry: nearExpiry ?? this.nearExpiry,
+      error: identical(error, _unset) ? this.error : error as String?,
     );
   }
 
+  static const Object _unset = Object();
+
   @override
-  List<Object?> get props => [items, nextCursor, hasMore, isLoading, error];
+  List<Object?> get props => [status, lowStock, nearExpiry, error];
 }
 
-class StockBatchesInitial extends StockBatchesState {}
-
-class StockAdjustmentsState extends Equatable {
-  final List<StockAdjustment> items;
-  final String? nextCursor;
-  final bool hasMore;
+class PurchasesState extends Equatable {
   final bool isLoading;
   final String? error;
+  final Purchase? lastCreated;
+
+  const PurchasesState({this.isLoading = false, this.error, this.lastCreated});
+
+  PurchasesState copyWith({
+    bool? isLoading,
+    Object? error = _unset,
+    Purchase? lastCreated,
+  }) {
+    return PurchasesState(
+      isLoading: isLoading ?? this.isLoading,
+      error: identical(error, _unset) ? this.error : error as String?,
+      lastCreated: lastCreated ?? this.lastCreated,
+    );
+  }
+
+  static const Object _unset = Object();
+
+  @override
+  List<Object?> get props => [isLoading, error, lastCreated];
+}
+
+class StockAdjustmentsState extends Equatable {
+  final bool isLoading;
+  final String? error;
+  final bool lastOk;
 
   const StockAdjustmentsState({
-    this.items = const [],
-    this.nextCursor,
-    this.hasMore = false,
     this.isLoading = false,
     this.error,
+    this.lastOk = false,
   });
 
   StockAdjustmentsState copyWith({
-    List<StockAdjustment>? items,
-    String? nextCursor,
-    bool? hasMore,
     bool? isLoading,
-    String? error,
+    Object? error = _unset,
+    bool? lastOk,
   }) {
     return StockAdjustmentsState(
-      items: items ?? this.items,
-      nextCursor: nextCursor ?? this.nextCursor,
-      hasMore: hasMore ?? this.hasMore,
       isLoading: isLoading ?? this.isLoading,
-      error: error ?? this.error,
+      error: identical(error, _unset) ? this.error : error as String?,
+      lastOk: lastOk ?? this.lastOk,
     );
   }
 
-  @override
-  List<Object?> get props => [items, nextCursor, hasMore, isLoading, error];
-}
+  static const Object _unset = Object();
 
-class StockAdjustmentsInitial extends StockAdjustmentsState {}
+  @override
+  List<Object?> get props => [isLoading, error, lastOk];
+}

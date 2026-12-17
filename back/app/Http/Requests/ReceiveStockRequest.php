@@ -18,6 +18,10 @@ class ReceiveStockRequest extends FormRequest
             'batch_no' => 'required|string|max:100',
             'expiry_date' => 'required|date|after:today',
             'qty' => 'required|integer|min:1',
+            'unit_cost' => 'nullable|numeric|min:0',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'production_date' => 'nullable|date',
+            'reason' => 'nullable|string|max:500',
         ];
     }
 }

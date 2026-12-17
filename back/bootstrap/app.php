@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApiKeyMiddleware;
 use App\Http\Middleware\RateLimitMiddleware;
+use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'apikey' => ApiKeyMiddleware::class,
             'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
             'ratelimit' => RateLimitMiddleware::class,
         ]);
     })

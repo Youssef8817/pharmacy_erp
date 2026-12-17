@@ -1,28 +1,35 @@
 import 'package:equatable/equatable.dart';
 import 'package:front/features/auth/data/models/auth.dart';
 
-abstract class AuthState extends Equatable {
+sealed class AuthState extends Equatable {
   const AuthState();
 
   @override
   List<Object?> get props => [];
 }
 
-class AuthInitial extends AuthState {}
-
-class AuthLoading extends AuthState {}
-
-class AuthAuthenticated extends AuthState {
-  final User user;
-  final String token;
-
-  const AuthAuthenticated(this.user, this.token);
-
-  @override
-  List<Object?> get props => [user, token];
+class AuthInitial extends AuthState {
+  const AuthInitial();
 }
 
-class AuthUnauthenticated extends AuthState {}
+class AuthLoading extends AuthState {
+  const AuthLoading();
+}
+
+/// Authenticated carries only the profile — never the raw token, so
+/// secrets cannot leak through BlocObserver/logging of state changes.
+class AuthAuthenticated extends AuthState {
+  final User user;
+
+  const AuthAuthenticated(this.user);
+
+  @override
+  List<Object?> get props => [user];
+}
+
+class AuthUnauthenticated extends AuthState {
+  const AuthUnauthenticated();
+}
 
 class AuthError extends AuthState {
   final String message;

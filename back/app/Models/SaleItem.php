@@ -11,11 +11,13 @@ class SaleItem extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['sale_id', 'branch_id', 'drug_id', 'stock_batch_id', 'qty', 'unit_price'];
+    protected $fillable = ['sale_id', 'branch_id', 'drug_id', 'stock_batch_id', 'qty', 'unit_price', 'unit_cost', 'returned_qty'];
 
     protected $casts = [
         'qty' => 'integer',
         'unit_price' => 'decimal:2',
+        'unit_cost' => 'decimal:2',
+        'returned_qty' => 'integer',
     ];
 
     public function sale()

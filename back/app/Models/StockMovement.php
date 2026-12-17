@@ -11,7 +11,7 @@ class StockMovement extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'drug_id', 'stock_batch_id', 'type', 'qty_change', 'ref'];
+    protected $fillable = ['pharmacy_id', 'branch_id', 'user_id', 'drug_id', 'stock_batch_id', 'type', 'qty_change', 'qty_before', 'qty_after', 'reason', 'ref'];
 
     protected $casts = [
         'qty_change' => 'integer',

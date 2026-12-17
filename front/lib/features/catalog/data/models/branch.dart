@@ -1,8 +1,7 @@
-import 'package:json_annotation/json_annotation.dart';
+import 'package:collection/collection.dart';
+import 'package:front/core/json_helpers.dart';
 
-part 'branch.g.dart';
-
-@JsonSerializable()
+/// Pharmacy branch (`pharmacy_branches`): staff CRUD under `/v1/branches`.
 class Branch {
   final int id;
   final int pharmacyId;
@@ -34,12 +33,39 @@ class Branch {
     this.updatedAt,
   });
 
-  factory Branch.fromJson(Map<String, dynamic> json) => _$BranchFromJson(json);
-  Map<String, dynamic> toJson() => _$BranchToJson(this);
+  factory Branch.fromJson(Map<String, dynamic> json) {
+    final hours = json['working_hours'];
+    return Branch(
+      id: asIntOr(json['id'], 0),
+      pharmacyId: asIntOr(json['pharmacy_id'], 0),
+      name: asStringOr(json['name'], ''),
+      address: asString(json['address']),
+      lat: asDouble(json['lat']),
+      lng: asDouble(json['lng']),
+      phone: asString(json['phone']),
+      is24h: asBool(json['is_24h']),
+      workingHours: hours is Map
+          ? hours.map((k, v) => MapEntry(k.toString(), v))
+          : null,
+      isPublished: asBool(json['is_published']),
+      lastSyncedAt: asString(json['last_synced_at']),
+      createdAt: asString(json['created_at']),
+      updatedAt: asString(json['updated_at']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'address': address,
+    'lat': lat,
+    'lng': lng,
+    'phone': phone,
+    'is_24h': is24h,
+    'working_hours': workingHours,
+    'is_published': isPublished,
+  };
 
   Branch copyWith({
-    int? id,
-    int? pharmacyId,
     String? name,
     String? address,
     double? lat,
@@ -49,12 +75,10 @@ class Branch {
     Map<String, dynamic>? workingHours,
     bool? isPublished,
     String? lastSyncedAt,
-    String? createdAt,
-    String? updatedAt,
   }) {
     return Branch(
-      id: id ?? this.id,
-      pharmacyId: pharmacyId ?? this.pharmacyId,
+      id: id,
+      pharmacyId: pharmacyId,
       name: name ?? this.name,
       address: address ?? this.address,
       lat: lat ?? this.lat,
@@ -64,8 +88,8 @@ class Branch {
       workingHours: workingHours ?? this.workingHours,
       isPublished: isPublished ?? this.isPublished,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 
@@ -82,63 +106,37 @@ class Branch {
           lng == other.lng &&
           phone == other.phone &&
           is24h == other.is24h &&
-          workingHours == other.workingHours &&
+          const DeepCollectionEquality().equals(
+            workingHours,
+            other.workingHours,
+          ) &&
           isPublished == other.isPublished &&
           lastSyncedAt == other.lastSyncedAt &&
           createdAt == other.createdAt &&
           updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, pharmacyId, name, address, lat, lng, phone, is24h, workingHours, isPublished, lastSyncedAt, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    pharmacyId,
+    name,
+    address,
+    lat,
+    lng,
+    phone,
+    is24h,
+    workingHours?.length ?? 0,
+    isPublished,
+    lastSyncedAt,
+    createdAt,
+    updatedAt,
+  );
 
   @override
-  String toString() => 'Branch(id: $id, pharmacyId: $pharmacyId, name: $name, address: $address, lat: $lat, lng: $lng, phone: $phone, is24h: $is24h, workingHours: $workingHours, isPublished: $isPublished, lastSyncedAt: $lastSyncedAt, createdAt: $createdAt, updatedAt: $updatedAt)';
+  String toString() => 'Branch(id: $id, name: $name)';
 }
 
-@JsonSerializable()
-class PaginatedBranchResponse {
-  final List<Branch> items;
-  final String? nextCursor;
-  final bool hasMore;
-
-  const PaginatedBranchResponse({
-    required this.items,
-    this.nextCursor,
-    this.hasMore = false,
-  });
-
-  factory PaginatedBranchResponse.fromJson(Map<String, dynamic> json) => _$PaginatedBranchResponseFromJson(json);
-  Map<String, dynamic> toJson() => _$PaginatedBranchResponseToJson(this);
-
-  PaginatedBranchResponse copyWith({
-    List<Branch>? items,
-    String? nextCursor,
-    bool? hasMore,
-  }) {
-    return PaginatedBranchResponse(
-      items: items ?? this.items,
-      nextCursor: nextCursor ?? this.nextCursor,
-      hasMore: hasMore ?? this.hasMore,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PaginatedBranchResponse &&
-          runtimeType == other.runtimeType &&
-          items == other.items &&
-          nextCursor == other.nextCursor &&
-          hasMore == other.hasMore;
-
-  @override
-  int get hashCode => Object.hash(items, nextCursor, hasMore);
-
-  @override
-  String toString() => 'PaginatedBranchResponse(items: $items, nextCursor: $nextCursor, hasMore: $hasMore)';
-}
-
-@JsonSerializable()
+/// Sync status of a branch (`GET /v1/branches/{id}/sync-status`).
 class SyncStatus {
   final int branchId;
   final String branchName;
@@ -150,26 +148,17 @@ class SyncStatus {
     required this.branchId,
     required this.branchName,
     this.lastSyncedAt,
-    this.pendingChanges = 0,
-    this.isSynced = true,
+    required this.pendingChanges,
+    required this.isSynced,
   });
 
-  factory SyncStatus.fromJson(Map<String, dynamic> json) => _$SyncStatusFromJson(json);
-  Map<String, dynamic> toJson() => _$SyncStatusToJson(this);
-
-  SyncStatus copyWith({
-    int? branchId,
-    String? branchName,
-    String? lastSyncedAt,
-    int? pendingChanges,
-    bool? isSynced,
-  }) {
+  factory SyncStatus.fromJson(Map<String, dynamic> json) {
     return SyncStatus(
-      branchId: branchId ?? this.branchId,
-      branchName: branchName ?? this.branchName,
-      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
-      pendingChanges: pendingChanges ?? this.pendingChanges,
-      isSynced: isSynced ?? this.isSynced,
+      branchId: asIntOr(json['branch_id'], 0),
+      branchName: asStringOr(json['branch_name'], ''),
+      lastSyncedAt: asString(json['last_synced_at']),
+      pendingChanges: asIntOr(json['pending_changes'], 0),
+      isSynced: asBool(json['is_synced']),
     );
   }
 
@@ -185,8 +174,6 @@ class SyncStatus {
           isSynced == other.isSynced;
 
   @override
-  int get hashCode => Object.hash(branchId, branchName, lastSyncedAt, pendingChanges, isSynced);
-
-  @override
-  String toString() => 'SyncStatus(branchId: $branchId, branchName: $branchName, lastSyncedAt: $lastSyncedAt, pendingChanges: $pendingChanges, isSynced: $isSynced)';
+  int get hashCode =>
+      Object.hash(branchId, branchName, lastSyncedAt, pendingChanges, isSynced);
 }

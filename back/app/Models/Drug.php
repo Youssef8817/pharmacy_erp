@@ -10,12 +10,16 @@ class Drug extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['central_drug_id', 'name_ar', 'name_en', 'active_ingredient', 'form', 'strength', 'price', 'barcodes', 'deleted'];
+    protected $fillable = ['pharmacy_id', 'central_drug_id', 'name_ar', 'name_en', 'active_ingredient', 'form', 'strength', 'category', 'manufacturer', 'unit', 'sell_by_unit', 'min_stock', 'image_url', 'is_local', 'is_active', 'price', 'barcodes', 'deleted'];
 
     protected $casts = [
         'barcodes' => 'array',
         'price' => 'decimal:2',
         'deleted' => 'boolean',
+        'sell_by_unit' => 'boolean',
+        'is_local' => 'boolean',
+        'is_active' => 'boolean',
+        'min_stock' => 'integer',
     ];
 
     public function centralDrug()

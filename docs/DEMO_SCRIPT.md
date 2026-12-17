@@ -23,7 +23,7 @@
 **الشاشة:** شاشة تسجيل الدخول  
 **الإجراء:**
 1. عرض شاشة `LoginScreen` مع حقول البريد وكلمة المرور باللغة العربية (RTL)
-2. تسجيل الدخول كـ `owner@pharmacy.test` / `password`
+2. تسجيل الدخول كـ `al-shifa-owner@pharmacy.test` / `password` (المالك — الصيدلي: `al-shifa-pharmacist@pharmacy.test`، الكاشير: `al-shifa-cashier@pharmacy.test`)
 3. الانتقال إلى الشاشة الرئيسية مع NavigationRail (نقطة البيع، المخزون، التقارير)
 4. شرح الأدوار الثلاثة: Owner، Pharmacist، Cashier
 

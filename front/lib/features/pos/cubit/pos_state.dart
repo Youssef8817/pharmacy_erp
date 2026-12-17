@@ -1,155 +1,166 @@
 import 'package:equatable/equatable.dart';
-import 'package:front/features/pos/data/models/sale.dart';
 import 'package:front/features/pos/data/models/reservation.dart';
+import 'package:front/features/pos/data/models/sale.dart';
 
-abstract class SalesState extends Equatable {
-  const SalesState();
+enum SalesStatus { initial, loading, loaded, error, queuedOffline }
 
-  @override
-  List<Object?> get props => [];
-}
+class SalesState extends Equatable {
+  final SalesStatus status;
+  final Sale? sale;
+  final String? errorMessage;
+  final Object? error;
 
-class SalesInitial extends SalesState {}
-
-class SalesLoading extends SalesState {}
-
-class SalesLoaded extends SalesState {
-  final List<Sale> items;
-  final String? nextCursor;
-  final bool hasMore;
-
-  const SalesLoaded({
-    required this.items,
-    this.nextCursor,
-    this.hasMore = false,
+  const SalesState({
+    this.status = SalesStatus.initial,
+    this.sale,
+    this.errorMessage,
+    this.error,
   });
 
+  SalesState copyWith({
+    SalesStatus? status,
+    Sale? sale,
+    String? errorMessage,
+    Object? error,
+  }) {
+    return SalesState(
+      status: status ?? this.status,
+      sale: sale ?? this.sale,
+      errorMessage: errorMessage ?? this.errorMessage,
+      error: error ?? this.error,
+    );
+  }
+
   @override
-  List<Object?> get props => [items, nextCursor, hasMore];
+  List<Object?> get props => [status, sale, errorMessage];
 }
 
-class SalesError extends SalesState {
-  final String message;
-
-  const SalesError(this.message);
-
-  @override
-  List<Object?> get props => [message];
-}
-
+/// One cart line. Money is integer minor units (piasters) end-to-end;
+/// conversion from the drug's decimal price happens once, at add time.
 class CartItem extends Equatable {
   final int drugId;
   final String drugNameAr;
-  final String drugNameEn;
+  final String? drugNameEn;
   final int qty;
-  final int unitPrice;
-  final int discount;
+  final int unitPriceCents;
+  final int discountCents;
   final int batchId;
   final String batchExpiry;
 
   const CartItem({
     required this.drugId,
     required this.drugNameAr,
-    required this.drugNameEn,
+    this.drugNameEn,
     required this.qty,
-    required this.unitPrice,
-    this.discount = 0,
+    required this.unitPriceCents,
+    this.discountCents = 0,
     required this.batchId,
     required this.batchExpiry,
   });
 
-  int get lineTotal => (unitPrice * qty) - discount;
+  int get lineTotal => (unitPriceCents * qty) - discountCents;
 
   CartItem copyWith({
-    int? drugId,
-    String? drugNameAr,
-    String? drugNameEn,
     int? qty,
-    int? unitPrice,
-    int? discount,
+    int? unitPriceCents,
+    int? discountCents,
     int? batchId,
     String? batchExpiry,
   }) {
     return CartItem(
-      drugId: drugId ?? this.drugId,
-      drugNameAr: drugNameAr ?? this.drugNameAr,
-      drugNameEn: drugNameEn ?? this.drugNameEn,
+      drugId: drugId,
+      drugNameAr: drugNameAr,
+      drugNameEn: drugNameEn,
       qty: qty ?? this.qty,
-      unitPrice: unitPrice ?? this.unitPrice,
-      discount: discount ?? this.discount,
+      unitPriceCents: unitPriceCents ?? this.unitPriceCents,
+      discountCents: discountCents ?? this.discountCents,
       batchId: batchId ?? this.batchId,
       batchExpiry: batchExpiry ?? this.batchExpiry,
     );
   }
 
   @override
-  List<Object?> get props => [drugId, drugNameAr, drugNameEn, qty, unitPrice, discount, batchId, batchExpiry];
+  List<Object?> get props => [
+    drugId,
+    drugNameAr,
+    drugNameEn,
+    qty,
+    unitPriceCents,
+    discountCents,
+    batchId,
+    batchExpiry,
+  ];
 }
 
 class CartState extends Equatable {
   final List<CartItem> items;
-  final int discount;
+
+  /// Global discount in minor units, clamped to `[0, subtotal]`.
+  final int discountCents;
   final String paymentMethod;
-  final int amountPaid;
+  final int amountPaidCents;
 
   const CartState({
     this.items = const [],
-    this.discount = 0,
+    this.discountCents = 0,
     this.paymentMethod = 'cash',
-    this.amountPaid = 0,
+    this.amountPaidCents = 0,
   });
 
-  int get subtotal => items.fold(0, (sum, item) => sum + item.unitPrice * item.qty);
-  int get totalDiscount => items.fold(0, (sum, item) => sum + item.discount) + discount;
-  int get tax => 0;
-  int get total => subtotal - totalDiscount + tax;
-  int get change => amountPaid - total;
+  int get subtotal =>
+      items.fold(0, (sum, item) => sum + item.unitPriceCents * item.qty);
+
+  int get lineDiscounts =>
+      items.fold(0, (sum, item) => sum + item.discountCents);
+
+  int get effectiveDiscount {
+    final raw = discountCents + lineDiscounts;
+    if (raw < 0) return 0;
+    return raw > subtotal ? subtotal : raw;
+  }
+
+  int get total => subtotal - effectiveDiscount;
+
+  int get change => amountPaidCents - total;
+
+  bool get canPay => items.isNotEmpty && total >= 0 && amountPaidCents >= total;
 
   CartState copyWith({
     List<CartItem>? items,
-    int? discount,
+    int? discountCents,
     String? paymentMethod,
-    int? amountPaid,
+    int? amountPaidCents,
   }) {
     return CartState(
       items: items ?? this.items,
-      discount: discount ?? this.discount,
+      discountCents: discountCents ?? this.discountCents,
       paymentMethod: paymentMethod ?? this.paymentMethod,
-      amountPaid: amountPaid ?? this.amountPaid,
+      amountPaidCents: amountPaidCents ?? this.amountPaidCents,
     );
   }
 
   @override
-  List<Object?> get props => [items, discount, paymentMethod, amountPaid];
+  List<Object?> get props => [
+    items,
+    discountCents,
+    paymentMethod,
+    amountPaidCents,
+  ];
 }
 
-class CartInitial extends CartState {}
+enum ReservationLookupStatus { initial, loading, loaded, error }
 
 class ReservationsState extends Equatable {
-  final List<Reservation> items;
-  final bool isLoading;
+  final ReservationLookupStatus status;
+  final Reservation? reservation;
   final String? error;
 
   const ReservationsState({
-    this.items = const [],
-    this.isLoading = false,
+    this.status = ReservationLookupStatus.initial,
+    this.reservation,
     this.error,
   });
 
-  ReservationsState copyWith({
-    List<Reservation>? items,
-    bool? isLoading,
-    String? error,
-  }) {
-    return ReservationsState(
-      items: items ?? this.items,
-      isLoading: isLoading ?? this.isLoading,
-      error: error ?? this.error,
-    );
-  }
-
   @override
-  List<Object?> get props => [items, isLoading, error];
+  List<Object?> get props => [status, reservation, error];
 }
-
-class ReservationsInitial extends ReservationsState {}

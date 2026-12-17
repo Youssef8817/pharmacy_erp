@@ -1,329 +1,327 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:front/core/cubits.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
+import 'package:front/features/auth/cubit/auth_cubit.dart';
+import 'package:front/features/catalog/cubit/branches_cubit.dart';
+import 'package:front/features/catalog/cubit/catalog_state.dart';
 import 'package:front/features/catalog/data/models/branch.dart';
-import 'package:front/features/auth/providers/auth_provider.dart';
+import 'package:front/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 
-class BranchSelectorScreen extends StatelessWidget {
+class BranchSelectorScreen extends StatefulWidget {
   const BranchSelectorScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<BranchesCubit, BranchesState>(
-      builder: (context, branchesState) {
-        return Consumer(
-          builder: (context, ref, _) {
-            final authState = ref.watch(authProvider);
-            final isOwner = authState.isAuthenticated && authState.user?.role == 'owner';
-            return Scaffold(
-              appBar: AppBar(
-                title: const Text('اختر الفرع'),
-                actions: [
-                  if (isOwner)
-                    IconButton(
-                      icon: const Icon(Icons.add),
-                      onPressed: () => _showCreateBranchDialog(context),
-                    ),
-                ],
-              ),
-              body: _buildBody(context, branchesState),
-            );
-          },
-        );
-      },
-    );
+  State<BranchSelectorScreen> createState() => _BranchSelectorScreenState();
+}
+
+class _BranchSelectorScreenState extends State<BranchSelectorScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<BranchesCubit>().load();
+    });
   }
 
-  Widget _buildBody(BuildContext context, BranchesState branchesState) {
-    if (branchesState.isLoading && branchesState.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    } else if (branchesState.error != null && branchesState.items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
-            const SizedBox(height: 16),
-            Text('خطأ: ${branchesState.error}'),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => context.read<BranchesCubit>().load(),
-              child: const Text('إعادة المحاولة'),
+  Future<void> _showForm({Branch? branch}) async {
+    final saved = await showDialog<Branch>(
+      context: context,
+      builder: (_) => _BranchFormDialog(branch: branch),
+    );
+    if (saved == null || !mounted) return;
+    final branchesCubit = context.read<BranchesCubit>();
+    final authCubit = context.read<AuthCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (branch == null) {
+        final created = await branchesCubit.create(saved);
+        if (!mounted) return;
+        authCubit.setBranch(created);
+      } else {
+        await branchesCubit.update(saved);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(userMessageOf(e))));
+    }
+  }
+
+  Future<void> _delete(Branch branch) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteBranch),
+        content: Text(l10n.confirmDeleteBranch),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await context.read<BranchesCubit>().delete(branch.id);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(userMessageOf(e))));
+    }
+  }
+
+  Future<void> _generateKey(Branch branch) async {
+    try {
+      final key = await context.read<BranchesCubit>().generateApiKey(branch.id);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(AppLocalizations.of(context).generateApiKey),
+          content: SelectableText(key),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.copy),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: key));
+                if (!context.mounted) return;
+                Navigator.pop(context);
+              },
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppLocalizations.of(context).close),
             ),
           ],
         ),
       );
-    } else {
-      final branches = branchesState.items;
-      if (branches.isEmpty) {
-        return const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.store_outlined, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text('لا توجد فروع متاحة'),
-              SizedBox(height: 8),
-              Text('قم بإنشاء فرع جديد للبدء'),
-            ],
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(userMessageOf(e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.branchesTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: l10n.refresh,
+            onPressed: () => context.read<BranchesCubit>().load(),
           ),
-        );
-      }
-      return Consumer(
-        builder: (context, ref, _) {
-          final authState = ref.watch(authProvider);
-          final selectedBranchId = authState.isAuthenticated ? authState.user?.branchId : null;
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'branch_selector_fab',
+        onPressed: () => _showForm(),
+        child: const Icon(Icons.add),
+      ),
+      body: BlocBuilder<BranchesCubit, BranchesState>(
+        builder: (context, state) {
+          if (state.status == ListStatus.loading && state.items.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state.status == ListStatus.error) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(state.error ?? l10n.genericError),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => context.read<BranchesCubit>().load(),
+                    child: Text(l10n.retry),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (state.items.isEmpty) {
+            return Center(child: Text(l10n.noBranches));
+          }
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: branches.length,
-            itemBuilder: (context, index) {
-              final branch = branches[index];
-              final isSelected = selectedBranchId == branch.id;
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                color: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: isSelected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      branch.is24h ? Icons.schedule : Icons.store,
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.onPrimary
-                          : Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  title: Text(branch.name, style: Theme.of(context).textTheme.titleMedium),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (branch.address != null)
-                        Text(branch.address!, style: Theme.of(context).textTheme.bodySmall),
-                      Text(
-                        branch.is24h ? 'مفتوح 24 ساعة' : 'ساعات عمل محددة',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: branch.is24h ? Colors.green : Colors.orange,
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: isSelected
-                      ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
-                      : const Icon(Icons.chevron_left),
-                  onTap: () {
-                    context.read<AuthNotifier>().setBranch(branch);
-                    context.go('/');
-                  },
-                  onLongPress: () => _showBranchActions(context, branch),
+            itemCount: state.items.length,
+            itemBuilder: (_, i) {
+              final branch = state.items[i];
+              return ListTile(
+                leading: Icon(
+                  branch.isPublished ? Icons.store : Icons.store_outlined,
                 ),
+                title: Text(branch.name),
+                subtitle: Text(
+                  [
+                    if (branch.address != null) branch.address!,
+                    if (branch.is24h) l10n.is24h,
+                  ].join(' · '),
+                ),
+                trailing: PopupMenuButton<String>(
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'edit':
+                        _showForm(branch: branch);
+                      case 'delete':
+                        _delete(branch);
+                      case 'key':
+                        _generateKey(branch);
+                      case 'sync':
+                        context.go('/sync-status/${branch.id}');
+                      case 'select':
+                        context.read<AuthCubit>().setBranch(branch);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'select',
+                      child: Text(l10n.selectBranch),
+                    ),
+                    PopupMenuItem(value: 'edit', child: Text(l10n.editBranch)),
+                    PopupMenuItem(
+                      value: 'key',
+                      child: Text(l10n.generateApiKey),
+                    ),
+                    PopupMenuItem(
+                      value: 'sync',
+                      child: Text(l10n.syncStatusTitle),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(l10n.deleteBranch),
+                    ),
+                  ],
+                ),
+                onTap: () => context.read<AuthCubit>().setBranch(branch),
               );
             },
           );
         },
-      );
-    }
+      ),
+    );
+  }
+}
+
+class _BranchFormDialog extends StatefulWidget {
+  final Branch? branch;
+
+  const _BranchFormDialog({this.branch});
+
+  @override
+  State<_BranchFormDialog> createState() => _BranchFormDialogState();
+}
+
+class _BranchFormDialogState extends State<_BranchFormDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _addressController;
+  late final TextEditingController _phoneController;
+  late bool _is24h;
+  late bool _isPublished;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.branch?.name ?? '');
+    _addressController = TextEditingController(
+      text: widget.branch?.address ?? '',
+    );
+    _phoneController = TextEditingController(text: widget.branch?.phone ?? '');
+    _is24h = widget.branch?.is24h ?? false;
+    _isPublished = widget.branch?.isPublished ?? false;
   }
 
-  void _showCreateBranchDialog(BuildContext context) {
-    final nameController = TextEditingController();
-    final addressController = TextEditingController();
-    final phoneController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _addressController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('إنشاء فرع جديد'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: 'اسم الفرع *'),
-                  validator: (v) => (v?.isEmpty ?? true) ? 'مطلوب' : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: addressController,
-                  decoration: const InputDecoration(labelText: 'العنوان'),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: phoneController,
-                  decoration: const InputDecoration(labelText: 'الهاتف'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(context);
-                await context.read<BranchesCubit>().create(Branch(
-                  id: 0,
-                  pharmacyId: 0,
-                  name: nameController.text,
-                  address: addressController.text.isEmpty ? null : addressController.text,
-                  phone: phoneController.text.isEmpty ? null : phoneController.text,
-                  is24h: false,
-                ));
-                context.read<BranchesCubit>().load();
-              }
-            },
-            child: const Text('إنشاء'),
-          ),
-        ],
+  void _submit() {
+    final existing = widget.branch;
+    Navigator.pop(
+      context,
+      Branch(
+        id: existing?.id ?? 0,
+        pharmacyId: existing?.pharmacyId ?? 0,
+        name: _nameController.text.trim(),
+        address: _addressController.text.trim().isEmpty
+            ? null
+            : _addressController.text.trim(),
+        phone: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
+        is24h: _is24h,
+        isPublished: _isPublished,
+        workingHours: existing?.workingHours,
       ),
     );
   }
 
-  void _showBranchActions(BuildContext context, Branch branch) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.sync),
-            title: const Text('حالة المزامنة'),
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/sync-status/${branch.id}');
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.key),
-            title: const Text('توليد مفتاح API'),
-            onTap: () async {
-              Navigator.pop(context);
-              try {
-                final apiKey = await context.read<BranchesCubit>().generateApiKey(branch.id);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('مفتاح API: $apiKey')),
-                  );
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('خطأ: $e')),
-                  );
-                }
-              }
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.edit, color: Colors.blue),
-            title: const Text('تعديل'),
-            onTap: () {
-              Navigator.pop(context);
-              _showEditBranchDialog(context, branch);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete, color: Colors.red),
-            title: const Text('حذف'),
-            onTap: () async {
-              Navigator.pop(context);
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('تأكيد الحذف'),
-                  content: Text('هل أنت متأكد من حذف فرع "${branch.name}"؟'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                      child: const Text('حذف'),
-                    ),
-                  ],
-                ),
-              );
-              if (confirm == true) {
-                await context.read<BranchesCubit>().delete(branch.id);
-                context.read<BranchesCubit>().load();
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showEditBranchDialog(BuildContext context, Branch branch) {
-    final nameController = TextEditingController(text: branch.name);
-    final addressController = TextEditingController(text: branch.address ?? '');
-    final phoneController = TextEditingController(text: branch.phone ?? '');
-    final formKey = GlobalKey<FormState>();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('تعديل ${branch.name}'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: 'اسم الفرع *'),
-                  validator: (v) => (v?.isEmpty ?? true) ? 'مطلوب' : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: addressController,
-                  decoration: const InputDecoration(labelText: 'العنوان'),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: phoneController,
-                  decoration: const InputDecoration(labelText: 'الهاتف'),
-                ),
-              ],
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.branch == null ? l10n.addBranch : l10n.editBranch),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: l10n.branchName,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _addressController,
+              decoration: InputDecoration(
+                labelText: l10n.address,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: l10n.phone,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            SwitchListTile(
+              title: Text(l10n.is24h),
+              value: _is24h,
+              onChanged: (v) => setState(() => _is24h = v),
+            ),
+            SwitchListTile(
+              title: Text(l10n.published),
+              value: _isPublished,
+              onChanged: (v) => setState(() => _isPublished = v),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(context);
-                await context.read<BranchesCubit>().update(branch.id, Branch(
-                  id: branch.id,
-                  pharmacyId: branch.pharmacyId,
-                  name: nameController.text,
-                  address: addressController.text.isEmpty ? null : addressController.text,
-                  phone: phoneController.text.isEmpty ? null : phoneController.text,
-                  is24h: branch.is24h,
-                  workingHours: branch.workingHours,
-                  isPublished: branch.isPublished,
-                ));
-                context.read<BranchesCubit>().load();
-              }
-            },
-            child: const Text('حفظ'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(l10n.save)),
+      ],
     );
   }
 }

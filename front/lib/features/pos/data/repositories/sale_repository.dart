@@ -1,33 +1,21 @@
 import 'package:front/core/api_client_interface.dart';
-import '../models/sale.dart';
+import 'package:front/core/json_helpers.dart';
+import 'package:front/features/pos/data/models/sale.dart';
 
 class SaleRepository {
-  final ApiClientInterface apiClient;
-  SaleRepository(this.apiClient);
+  final ApiClientInterface _api;
 
-  Future<PaginatedSaleResponse> list({String? cursor, String? startDate, String? endDate}) async {
-    final query = <String, dynamic>{if (cursor != null) 'cursor': cursor, if (startDate != null) 'start_date': startDate, if (endDate != null) 'end_date': endDate};
-    final res = await apiClient.get('/api/v1/sales', queryParameters: query);
-    return PaginatedSaleResponse.fromJson(res.data as Map<String, dynamic>);
-  }
+  SaleRepository(this._api);
 
-  Future<Sale> getById(int id) async {
-    final res = await apiClient.get('/api/v1/sales/$id');
-    return Sale.fromJson(res.data as Map<String, dynamic>);
-  }
-
+  /// `POST /v1/sales` — server picks FEFO batches and prices from the
+  /// drug catalog; insufficient stock surfaces as a 422 validation error.
   Future<Sale> create(CreateSaleRequest request) async {
-    final res = await apiClient.post('/api/v1/sales', data: request.toJson());
-    return Sale.fromJson(res.data as Map<String, dynamic>);
+    final res = await _api.post('/v1/sales', data: request.toJson());
+    return Sale.fromJson(bodyMap(res.data));
   }
 
-  Future<Sale> voidSale(int id) async {
-    final res = await apiClient.post('/api/v1/sales/$id/void');
-    return Sale.fromJson(res.data as Map<String, dynamic>);
-  }
-
-  Future<Sale> refund(int id, {int? qty, String? reason}) async {
-    final res = await apiClient.post('/api/v1/sales/$id/refund', data: {if (qty != null) 'qty': qty, if (reason != null) 'reason': reason});
-    return Sale.fromJson(res.data as Map<String, dynamic>);
+  /// `POST /v1/sales/{id}/return` — restocks every line of the sale.
+  Future<void> returnSale(int id) async {
+    await _api.post('/v1/sales/$id/return');
   }
 }

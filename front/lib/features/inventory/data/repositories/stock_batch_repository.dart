@@ -1,23 +1,39 @@
 import 'package:front/core/api_client_interface.dart';
-import '../models/stock_batch.dart';
+import 'package:front/core/json_helpers.dart';
+import 'package:front/features/inventory/data/models/stock_batch.dart';
+import 'package:front/features/reports/data/models/report.dart';
 
 class StockBatchRepository {
-  final ApiClientInterface apiClient;
-  StockBatchRepository(this.apiClient);
+  final ApiClientInterface _api;
 
-  Future<PaginatedStockBatchResponse> list({String? cursor, int? drugId, bool? expiringSoon}) async {
-    final query = <String, dynamic>{if (cursor != null) 'cursor': cursor, if (drugId != null) 'drug_id': drugId, if (expiringSoon != null) 'expiring_soon': expiringSoon};
-    final res = await apiClient.get('/api/v1/stock/batches', queryParameters: query);
-    return PaginatedStockBatchResponse.fromJson(res.data as Map<String, dynamic>);
+  StockBatchRepository(this._api);
+
+  /// First FEFO batch for a drug in the caller's branch, or null when no
+  /// unexpired stock exists (backend returns an empty body in that case).
+  Future<StockBatch?> fefoFirstBatch(int drugId) async {
+    final res = await _api.get('/v1/stock/fefo/$drugId');
+    final data = res.data;
+    if (data is! Map) return null;
+    final map = bodyMap(data);
+    if (map.isEmpty || map['id'] == null) return null;
+    return StockBatch.fromJson(map);
   }
 
-  Future<FefoPickResponse> fefoPick(FefoPickRequest request) async {
-    final res = await apiClient.post('/api/v1/stock/fefo-pick', data: request.toJson());
-    return FefoPickResponse.fromJson(res.data as Map<String, dynamic>);
+  /// `GET /v1/stock/low` → `[{drug_id, total}]` for the caller's branch.
+  Future<List<LowStockItem>> lowStock() async {
+    final res = await _api.get('/v1/stock/low');
+    return asList(res.data, LowStockItem.fromJson);
   }
 
-  Future<StockBatch> getById(int id) async {
-    final res = await apiClient.get('/api/v1/stock/batches/$id');
-    return StockBatch.fromJson(res.data as Map<String, dynamic>);
+  /// `GET /v1/stock/near-expiry` → batches expiring within 90 days.
+  Future<List<StockBatch>> nearExpiry() async {
+    final res = await _api.get('/v1/stock/near-expiry');
+    return asList(res.data, StockBatch.fromJson);
+  }
+
+  /// `POST /v1/stock/receive` — creates a batch + stock movement.
+  Future<StockBatch> receive(ReceiveStockRequest request) async {
+    final res = await _api.post('/v1/stock/receive', data: request.toJson());
+    return StockBatch.fromJson(bodyMap(res.data));
   }
 }

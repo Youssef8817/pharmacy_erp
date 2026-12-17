@@ -1,62 +1,89 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/features/pos/data/repositories/reservation_repository.dart';
-import 'package:front/features/pos/data/models/reservation.dart';
+
 import 'pos_state.dart';
 
+/// Single-reservation lookup/accept/reject (backend has no list endpoint).
 class ReservationsCubit extends Cubit<ReservationsState> {
-  final ReservationRepository _reservationRepository;
+  final ReservationRepository _repository;
 
-  ReservationsCubit(this._reservationRepository) : super(ReservationsInitial());
+  ReservationsCubit(this._repository) : super(const ReservationsState());
 
-  Future<void> load({int? branchId, String? cursor}) async {
-    if (cursor == null) {
-      emit(state.copyWith(isLoading: true, error: null));
+  int _generation = 0;
+
+  Future<void> lookup(int id) async {
+    final generation = ++_generation;
+    if (!isClosed) {
+      emit(const ReservationsState(status: ReservationLookupStatus.loading));
     }
     try {
-      final response = await _reservationRepository.list(branchId: branchId, cursor: cursor);
-      if (cursor == null) {
-        emit(state.copyWith(
-          items: response.items,
-          isLoading: false,
-        ));
-      } else {
-        emit(state.copyWith(
-          items: [...state.items, ...response.items],
-          isLoading: false,
-        ));
-      }
+      final reservation = await _repository.getById(id);
+      if (isClosed || generation != _generation) return;
+      emit(
+        ReservationsState(
+          status: ReservationLookupStatus.loaded,
+          reservation: reservation,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
-    }
-  }
-
-  Future<void> create(CreateReservationRequest request) async {
-    emit(state.copyWith(isLoading: true, error: null));
-    try {
-      await _reservationRepository.create(request);
-      await load();
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
+      if (isClosed || generation != _generation) return;
+      emit(
+        ReservationsState(
+          status: ReservationLookupStatus.error,
+          error: userMessageOf(e),
+        ),
+      );
     }
   }
 
   Future<void> accept(int id) async {
-    emit(state.copyWith(isLoading: true, error: null));
+    final generation = ++_generation;
     try {
-      await _reservationRepository.accept(id);
-      await load();
+      final reservation = await _repository.accept(id);
+      if (isClosed || generation != _generation) return;
+      emit(
+        ReservationsState(
+          status: ReservationLookupStatus.loaded,
+          reservation: reservation,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
+      if (isClosed || generation != _generation) return;
+      emit(
+        ReservationsState(
+          status: ReservationLookupStatus.error,
+          reservation: state.reservation,
+          error: userMessageOf(e),
+        ),
+      );
     }
   }
 
-  Future<void> reject(int id, {String? reason}) async {
-    emit(state.copyWith(isLoading: true, error: null));
+  Future<void> reject(int id) async {
+    final generation = ++_generation;
     try {
-      await _reservationRepository.reject(id, reason: reason);
-      await load();
+      final reservation = await _repository.reject(id);
+      if (isClosed || generation != _generation) return;
+      emit(
+        ReservationsState(
+          status: ReservationLookupStatus.loaded,
+          reservation: reservation,
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
+      if (isClosed || generation != _generation) return;
+      emit(
+        ReservationsState(
+          status: ReservationLookupStatus.error,
+          reservation: state.reservation,
+          error: userMessageOf(e),
+        ),
+      );
     }
+  }
+
+  void clear() {
+    if (!isClosed) emit(const ReservationsState());
   }
 }

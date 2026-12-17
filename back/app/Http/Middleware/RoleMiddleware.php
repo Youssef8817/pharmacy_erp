@@ -10,11 +10,10 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (! auth()->check()) {
+        $user = $request->user('sanctum');
+        if (! $user) {
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
-
-        $user = auth()->user();
 
         if (! in_array($user->role, $roles)) {
             return response()->json(['message' => 'Forbidden: insufficient role'], 403);

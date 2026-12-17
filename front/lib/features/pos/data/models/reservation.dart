@@ -1,16 +1,14 @@
-import 'package:json_annotation/json_annotation.dart';
-
-part 'reservation.g.dart';
+import 'package:front/core/json_helpers.dart';
 
 enum ReservationStatus {
   pending,
   accepted,
   rejected,
-  expired;
+  expired,
+  unknown;
 
-  String toJson() => name;
-  static ReservationStatus fromJson(String json) {
-    switch (json) {
+  static ReservationStatus fromWire(dynamic value) {
+    switch (asString(value)) {
       case 'pending':
         return ReservationStatus.pending;
       case 'accepted':
@@ -20,154 +18,80 @@ enum ReservationStatus {
       case 'expired':
         return ReservationStatus.expired;
       default:
-        return ReservationStatus.pending;
+        return ReservationStatus.unknown;
     }
   }
+
+  String get wireName => name == 'unknown' ? '' : name;
 }
 
-class ReservationStatusConverter implements JsonConverter<ReservationStatus, String> {
-  const ReservationStatusConverter();
-
-  @override
-  ReservationStatus fromJson(String json) => ReservationStatus.fromJson(json);
-
-  @override
-  String toJson(ReservationStatus object) => object.toJson();
-}
-
-@JsonSerializable()
-class CreateReservationRequest {
-  final int branchId;
-  final int drugId;
-  final int qty;
-  final String? patientName;
-  final String? phone;
-  final String? externalRef;
-
-  const CreateReservationRequest({
-    required this.branchId,
-    required this.drugId,
-    required this.qty,
-    this.patientName,
-    this.phone,
-    this.externalRef,
-  });
-
-  factory CreateReservationRequest.fromJson(Map<String, dynamic> json) => _$CreateReservationRequestFromJson(json);
-  Map<String, dynamic> toJson() => _$CreateReservationRequestToJson(this);
-
-  CreateReservationRequest copyWith({
-    int? branchId,
-    int? drugId,
-    int? qty,
-    String? patientName,
-    String? phone,
-    String? externalRef,
-  }) {
-    return CreateReservationRequest(
-      branchId: branchId ?? this.branchId,
-      drugId: drugId ?? this.drugId,
-      qty: qty ?? this.qty,
-      patientName: patientName ?? this.patientName,
-      phone: phone ?? this.phone,
-      externalRef: externalRef ?? this.externalRef,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is CreateReservationRequest &&
-          runtimeType == other.runtimeType &&
-          branchId == other.branchId &&
-          drugId == other.drugId &&
-          qty == other.qty &&
-          patientName == other.patientName &&
-          phone == other.phone &&
-          externalRef == other.externalRef;
-
-  @override
-  int get hashCode => Object.hash(branchId, drugId, qty, patientName, phone, externalRef);
-
-  @override
-  String toString() => 'CreateReservationRequest(branchId: $branchId, drugId: $drugId, qty: $qty, patientName: $patientName, phone: $phone, externalRef: $externalRef)';
-}
-
-@JsonSerializable()
+/// Reservation as returned by staff `GET /v1/reservations/{id}` (full
+/// record) or the public polling endpoint (subset). Patient fields are
+/// absent in the public shape and parse as null.
 class Reservation {
   final int id;
-  final int pharmacyId;
-  final int branchId;
+  final int? pharmacyId;
+  final int? branchId;
   final int drugId;
   final int qty;
-  final int? stockBatchId;
-  final int? reservedQty;
   final String? patientName;
   final String? phone;
   final String? externalRef;
-  @ReservationStatusConverter()
   final ReservationStatus status;
-  final String expiresAt;
+  final String? expiresAt;
   final String? pickupDeadline;
-  final String createdAt;
-  final String updatedAt;
+  final String? createdAt;
+  final String? updatedAt;
 
   const Reservation({
     required this.id,
-    required this.pharmacyId,
-    required this.branchId,
+    this.pharmacyId,
+    this.branchId,
     required this.drugId,
     required this.qty,
-    this.stockBatchId,
-    this.reservedQty,
     this.patientName,
     this.phone,
     this.externalRef,
     required this.status,
-    required this.expiresAt,
+    this.expiresAt,
     this.pickupDeadline,
-    required this.createdAt,
-    required this.updatedAt,
+    this.createdAt,
+    this.updatedAt,
   });
 
-  factory Reservation.fromJson(Map<String, dynamic> json) => _$ReservationFromJson(json);
-  Map<String, dynamic> toJson() => _$ReservationToJson(this);
-
-  Reservation copyWith({
-    int? id,
-    int? pharmacyId,
-    int? branchId,
-    int? drugId,
-    int? qty,
-    int? stockBatchId,
-    int? reservedQty,
-    String? patientName,
-    String? phone,
-    String? externalRef,
-    ReservationStatus? status,
-    String? expiresAt,
-    String? pickupDeadline,
-    String? createdAt,
-    String? updatedAt,
-  }) {
+  factory Reservation.fromJson(Map<String, dynamic> json) {
     return Reservation(
-      id: id ?? this.id,
-      pharmacyId: pharmacyId ?? this.pharmacyId,
-      branchId: branchId ?? this.branchId,
-      drugId: drugId ?? this.drugId,
-      qty: qty ?? this.qty,
-      stockBatchId: stockBatchId ?? this.stockBatchId,
-      reservedQty: reservedQty ?? this.reservedQty,
-      patientName: patientName ?? this.patientName,
-      phone: phone ?? this.phone,
-      externalRef: externalRef ?? this.externalRef,
-      status: status ?? this.status,
-      expiresAt: expiresAt ?? this.expiresAt,
-      pickupDeadline: pickupDeadline ?? this.pickupDeadline,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
+      id: asIntOr(json['id'], 0),
+      pharmacyId: asInt(json['pharmacy_id']),
+      branchId: asInt(json['branch_id']),
+      drugId: asIntOr(json['drug_id'], 0),
+      qty: asIntOr(json['qty'], 0),
+      patientName: asString(json['patient_name']),
+      phone: asString(json['phone']),
+      externalRef: asString(json['external_ref']),
+      status: ReservationStatus.fromWire(json['status']),
+      expiresAt: asString(json['expires_at']),
+      pickupDeadline: asString(json['pickup_deadline']),
+      createdAt: asString(json['created_at']),
+      updatedAt: asString(json['updated_at']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'pharmacy_id': pharmacyId,
+    'branch_id': branchId,
+    'drug_id': drugId,
+    'qty': qty,
+    'patient_name': patientName,
+    'phone': phone,
+    'external_ref': externalRef,
+    'status': status.wireName,
+    'expires_at': expiresAt,
+    'pickup_deadline': pickupDeadline,
+    'created_at': createdAt,
+    'updated_at': updatedAt,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -179,8 +103,6 @@ class Reservation {
           branchId == other.branchId &&
           drugId == other.drugId &&
           qty == other.qty &&
-          stockBatchId == other.stockBatchId &&
-          reservedQty == other.reservedQty &&
           patientName == other.patientName &&
           phone == other.phone &&
           externalRef == other.externalRef &&
@@ -191,51 +113,23 @@ class Reservation {
           updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, pharmacyId, branchId, drugId, qty, stockBatchId, reservedQty, patientName, phone, externalRef, status, expiresAt, pickupDeadline, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    pharmacyId,
+    branchId,
+    drugId,
+    qty,
+    patientName,
+    phone,
+    externalRef,
+    status,
+    expiresAt,
+    pickupDeadline,
+    createdAt,
+    updatedAt,
+  );
 
   @override
-  String toString() => 'Reservation(id: $id, pharmacyId: $pharmacyId, branchId: $branchId, drugId: $drugId, qty: $qty, stockBatchId: $stockBatchId, reservedQty: $reservedQty, patientName: $patientName, phone: $phone, externalRef: $externalRef, status: $status, expiresAt: $expiresAt, pickupDeadline: $pickupDeadline, createdAt: $createdAt, updatedAt: $updatedAt)';
-}
-
-@JsonSerializable()
-class PaginatedReservationResponse {
-  final List<Reservation> items;
-  final String? nextCursor;
-  final bool hasMore;
-
-  const PaginatedReservationResponse({
-    required this.items,
-    this.nextCursor,
-    this.hasMore = false,
-  });
-
-  factory PaginatedReservationResponse.fromJson(Map<String, dynamic> json) => _$PaginatedReservationResponseFromJson(json);
-  Map<String, dynamic> toJson() => _$PaginatedReservationResponseToJson(this);
-
-  PaginatedReservationResponse copyWith({
-    List<Reservation>? items,
-    String? nextCursor,
-    bool? hasMore,
-  }) {
-    return PaginatedReservationResponse(
-      items: items ?? this.items,
-      nextCursor: nextCursor ?? this.nextCursor,
-      hasMore: hasMore ?? this.hasMore,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is PaginatedReservationResponse &&
-          runtimeType == other.runtimeType &&
-          items == other.items &&
-          nextCursor == other.nextCursor &&
-          hasMore == other.hasMore;
-
-  @override
-  int get hashCode => Object.hash(items, nextCursor, hasMore);
-
-  @override
-  String toString() => 'PaginatedReservationResponse(items: $items, nextCursor: $nextCursor, hasMore: $hasMore)';
+  String toString() =>
+      'Reservation(id: $id, drugId: $drugId, qty: $qty, status: ${status.name})';
 }

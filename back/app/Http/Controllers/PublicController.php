@@ -97,9 +97,9 @@ class PublicController extends Controller
         ];
     }
 
-    public function togglePublish()
+    public function togglePublish(Request $request)
     {
-        $p = Pharmacy::find(auth()->user()->pharmacy_id);
+        $p = Pharmacy::find($request->user('sanctum')->pharmacy_id);
         if (! $p) {
             abort(404);
         }

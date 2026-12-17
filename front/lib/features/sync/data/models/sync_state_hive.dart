@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+
 import 'sync_state.dart';
 
 @HiveType(typeId: 0)
@@ -25,6 +26,12 @@ class SyncStateHive {
   DateTime lastSyncTime;
 
   @HiveField(7)
+  DateTime? lastFullDrugsSync;
+
+  @HiveField(8)
+  DateTime? lastFullPharmaciesSync;
+
+  @HiveField(9)
   bool isSyncing;
 
   SyncStateHive({
@@ -35,6 +42,8 @@ class SyncStateHive {
     this.drugsCacheJson,
     this.pharmaciesCacheJson,
     DateTime? lastSyncTime,
+    this.lastFullDrugsSync,
+    this.lastFullPharmaciesSync,
     this.isSyncing = false,
   }) : lastSyncTime = lastSyncTime ?? DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -47,6 +56,8 @@ class SyncStateHive {
       drugsCacheJson: drugsCacheJson,
       pharmaciesCacheJson: pharmaciesCacheJson,
       lastSyncTime: lastSyncTime,
+      lastFullDrugsSync: lastFullDrugsSync,
+      lastFullPharmaciesSync: lastFullPharmaciesSync,
       isSyncing: isSyncing,
     );
   }
@@ -60,6 +71,8 @@ class SyncStateHive {
       drugsCacheJson: state.drugsCacheJson,
       pharmaciesCacheJson: state.pharmaciesCacheJson,
       lastSyncTime: state.lastSyncTime,
+      lastFullDrugsSync: state.lastFullDrugsSync,
+      lastFullPharmaciesSync: state.lastFullPharmaciesSync,
       isSyncing: state.isSyncing,
     );
   }
@@ -71,14 +84,29 @@ class SyncStateHiveAdapter extends TypeAdapter<SyncStateHive> {
 
   @override
   SyncStateHive read(BinaryReader reader) {
+    // Read every value exactly once into a local. The previous
+    // implementation called readString() twice per field, corrupting
+    // every record after an app restart.
+    String? readNullableString() {
+      final value = reader.readString();
+      return value.isEmpty ? null : value;
+    }
+
+    DateTime? readNullableDate() {
+      final millis = reader.readInt();
+      return millis > 0 ? DateTime.fromMillisecondsSinceEpoch(millis) : null;
+    }
+
     return SyncStateHive(
-      availabilityCursor: reader.readString(),
-      drugsCursor: reader.readString(),
-      pharmaciesCursor: reader.readString(),
-      availabilityCacheJson: reader.readString(),
-      drugsCacheJson: reader.readString(),
-      pharmaciesCacheJson: reader.readString(),
+      availabilityCursor: readNullableString(),
+      drugsCursor: readNullableString(),
+      pharmaciesCursor: readNullableString(),
+      availabilityCacheJson: readNullableString(),
+      drugsCacheJson: readNullableString(),
+      pharmaciesCacheJson: readNullableString(),
       lastSyncTime: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
+      lastFullDrugsSync: readNullableDate(),
+      lastFullPharmaciesSync: readNullableDate(),
       isSyncing: reader.readBool(),
     );
   }
@@ -92,6 +120,8 @@ class SyncStateHiveAdapter extends TypeAdapter<SyncStateHive> {
     writer.writeString(obj.drugsCacheJson ?? '');
     writer.writeString(obj.pharmaciesCacheJson ?? '');
     writer.writeInt(obj.lastSyncTime.millisecondsSinceEpoch);
+    writer.writeInt(obj.lastFullDrugsSync?.millisecondsSinceEpoch ?? 0);
+    writer.writeInt(obj.lastFullPharmaciesSync?.millisecondsSinceEpoch ?? 0);
     writer.writeBool(obj.isSyncing);
   }
 }

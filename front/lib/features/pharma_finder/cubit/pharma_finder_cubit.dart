@@ -1,33 +1,42 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/features/catalog/data/repositories/pharma_finder_repository.dart';
 import 'package:front/features/pharma_finder/data/models/pharma_finder_models.dart';
+
 import 'pharma_finder_state.dart';
 
 class PharmaFinderCubit extends Cubit<PharmaFinderState> {
-  final PharmaFinderRepository _pharmaFinderRepository;
+  final PharmaFinderRepository _repository;
 
-  PharmaFinderCubit(this._pharmaFinderRepository) : super(PharmaFinderInitial());
+  PharmaFinderCubit(this._repository) : super(const PharmaFinderState());
 
-  Future<void> getSearchInsights({int? branchId, int days = 30}) async {
-    emit(PharmaFinderLoading());
+  int _generation = 0;
+
+  Future<void> getSearchInsights({int days = 30, int? branchId}) async {
+    final generation = ++_generation;
+    if (!isClosed) {
+      emit(const PharmaFinderState(status: InsightsStatus.loading));
+    }
     try {
-      final response = await _pharmaFinderRepository.getSearchInsights(
-        branchId: branchId,
+      final response = await _repository.searchInsights(
         days: days,
+        branchId: branchId,
       );
-      emit(SearchInsightsLoaded(response));
+      if (isClosed || generation != _generation) return;
+      emit(
+        PharmaFinderState(status: InsightsStatus.loaded, response: response),
+      );
     } catch (e) {
-      emit(PharmaFinderError(e.toString()));
+      if (isClosed || generation != _generation) return;
+      emit(
+        PharmaFinderState(
+          status: InsightsStatus.error,
+          error: userMessageOf(e),
+        ),
+      );
     }
   }
 
-  Future<void> onboard(OnboardRequest request) async {
-    emit(PharmaFinderLoading());
-    try {
-      final response = await _pharmaFinderRepository.onboard(request);
-      emit(OnboardLoaded(response));
-    } catch (e) {
-      emit(PharmaFinderError(e.toString()));
-    }
-  }
+  Future<Map<String, dynamic>> onboard(OnboardRequest request) =>
+      _repository.onboard(request);
 }

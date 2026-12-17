@@ -1,17 +1,17 @@
 import 'package:front/core/api_client_interface.dart';
-import '../models/stock_adjustment.dart';
+import 'package:front/core/json_helpers.dart';
+import 'package:front/features/inventory/data/models/stock_adjustment.dart';
 
 class StockAdjustmentRepository {
-  final ApiClientInterface apiClient;
-  StockAdjustmentRepository(this.apiClient);
+  final ApiClientInterface _api;
 
-  Future<PaginatedStockAdjustmentResponse> list({String? cursor}) async {
-    final res = await apiClient.get('/api/v1/stock/adjustments', queryParameters: {if (cursor != null) 'cursor': cursor});
-    return PaginatedStockAdjustmentResponse.fromJson(res.data as Map<String, dynamic>);
-  }
+  StockAdjustmentRepository(this._api);
 
-  Future<StockAdjustment> create(CreateStockAdjustmentRequest request) async {
-    final res = await apiClient.post('/api/v1/stock/adjust', data: request.toJson());
-    return StockAdjustment.fromJson(res.data as Map<String, dynamic>);
+  /// `POST /v1/stock/adjust` → `{ok: true}`.
+  Future<StockAdjustmentResult> create(
+    CreateStockAdjustmentRequest request,
+  ) async {
+    final res = await _api.post('/v1/stock/adjust', data: request.toJson());
+    return StockAdjustmentResult.fromJson(bodyMap(res.data));
   }
 }

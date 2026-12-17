@@ -1,137 +1,78 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/features/reports/data/repositories/report_repository.dart';
-import 'package:front/features/reports/data/models/report.dart';
+
 import 'reports_state.dart';
 
+/// Each loader updates only its own section via [ReportsState.copyWith];
+/// no loader emits a bare loading state that would discard other sections.
 class ReportsCubit extends Cubit<ReportsState> {
-  final ReportRepository _reportRepository;
+  final ReportRepository _repository;
 
-  ReportsCubit(this._reportRepository) : super(ReportsInitial());
+  ReportsCubit(this._repository) : super(const ReportsState());
 
-  Future<void> loadSalesSummary({String period = 'daily', String? startDate, String? endDate}) async {
-    emit(ReportsLoading());
+  Future<void> _run(Future<ReportsState> Function() task) async {
+    if (!isClosed) emit(state.copyWith(isLoading: true, error: null));
     try {
-      final summary = await _reportRepository.salesSummary(period: period, startDate: startDate, endDate: endDate);
-      final currentState = state;
-      if (currentState is ReportsLoaded) {
-        emit(ReportsLoaded(
-          salesSummary: summary,
-          itemMovement: currentState.itemMovement,
-          expiryReport: currentState.expiryReport,
-          lowStock: currentState.lowStock,
-          zReport: currentState.zReport,
-        ));
-      } else {
-        emit(ReportsLoaded(salesSummary: summary));
-      }
+      final next = await task();
+      if (!isClosed) emit(next.copyWith(isLoading: false, error: null));
     } catch (e) {
-      emit(ReportsError(e.toString()));
+      if (!isClosed) {
+        emit(state.copyWith(isLoading: false, error: userMessageOf(e)));
+      }
     }
   }
 
-  Future<void> loadItemMovement({String? startDate, String? endDate}) async {
-    emit(ReportsLoading());
-    try {
-      final items = await _reportRepository.itemMovement(startDate: startDate, endDate: endDate);
-      final currentState = state;
-      if (currentState is ReportsLoaded) {
-        emit(ReportsLoaded(
-          salesSummary: currentState.salesSummary,
-          itemMovement: items,
-          expiryReport: currentState.expiryReport,
-          lowStock: currentState.lowStock,
-          zReport: currentState.zReport,
-        ));
-      } else {
-        emit(ReportsLoaded(itemMovement: items));
-      }
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
+  Future<void> loadSalesToday() => _run(
+    () async => state.copyWith(salesToday: await _repository.salesToday()),
+  );
 
-  Future<void> loadExpiryReport({int days = 90}) async {
-    emit(ReportsLoading());
-    try {
-      final items = await _reportRepository.expiryReport(days: days);
-      final currentState = state;
-      if (currentState is ReportsLoaded) {
-        emit(ReportsLoaded(
-          salesSummary: currentState.salesSummary,
-          itemMovement: currentState.itemMovement,
-          expiryReport: items,
-          lowStock: currentState.lowStock,
-          zReport: currentState.zReport,
-        ));
-      } else {
-        emit(ReportsLoaded(expiryReport: items));
-      }
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
+  Future<void> loadSalesMonth() => _run(
+    () async => state.copyWith(salesMonth: await _repository.salesMonth()),
+  );
 
-  Future<void> loadLowStock() async {
-    emit(ReportsLoading());
-    try {
-      final items = await _reportRepository.lowStock();
-      final currentState = state;
-      if (currentState is ReportsLoaded) {
-        emit(ReportsLoaded(
-          salesSummary: currentState.salesSummary,
-          itemMovement: currentState.itemMovement,
-          expiryReport: currentState.expiryReport,
-          lowStock: items,
-          zReport: currentState.zReport,
-        ));
-      } else {
-        emit(ReportsLoaded(lowStock: items));
-      }
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
+  Future<void> loadLowStock() =>
+      _run(() async => state.copyWith(lowStock: await _repository.lowStock()));
 
-  Future<void> loadZReport({required String date}) async {
-    emit(ReportsLoading());
-    try {
-      final report = await _reportRepository.zReport(date: date);
-      final currentState = state;
-      if (currentState is ReportsLoaded) {
-        emit(ReportsLoaded(
-          salesSummary: currentState.salesSummary,
-          itemMovement: currentState.itemMovement,
-          expiryReport: currentState.expiryReport,
-          lowStock: currentState.lowStock,
-          zReport: report,
-        ));
-      } else {
-        emit(ReportsLoaded(zReport: report));
-      }
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
+  Future<void> loadNearExpiry() => _run(
+    () async => state.copyWith(nearExpiry: await _repository.nearExpiry()),
+  );
+
+  Future<void> loadTopSelling() => _run(
+    () async => state.copyWith(topSelling: await _repository.topSelling()),
+  );
+
+  Future<void> loadItemMovement(int drugId) => _run(
+    () async =>
+        state.copyWith(movements: await _repository.itemMovement(drugId)),
+  );
 
   Future<void> loadAll() async {
-    emit(ReportsLoading());
+    if (!isClosed) emit(state.copyWith(isLoading: true, error: null));
     try {
-      final results = await Future.wait([
-        _reportRepository.salesSummary(period: 'daily'),
-        _reportRepository.itemMovement(),
-        _reportRepository.expiryReport(),
-        _reportRepository.lowStock(),
-        _reportRepository.zReport(date: DateTime.now().toIso8601String().split('T')[0]),
-      ]);
-      emit(ReportsLoaded(
-        salesSummary: results[0] as SalesSummary?,
-        itemMovement: results[1] as List<ItemMovement>,
-        expiryReport: results[2] as List<ExpiryReportItem>,
-        lowStock: results[3] as List<LowStockItem>,
-        zReport: results[4] as ZReport?,
-      ));
+      final (today, month, low, near, top) = await (
+        _repository.salesToday(),
+        _repository.salesMonth(),
+        _repository.lowStock(),
+        _repository.nearExpiry(),
+        _repository.topSelling(),
+      ).wait;
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          isLoading: false,
+          salesToday: today,
+          salesMonth: month,
+          lowStock: low,
+          nearExpiry: near,
+          topSelling: top,
+          error: null,
+        ),
+      );
     } catch (e) {
-      emit(ReportsError(e.toString()));
+      if (!isClosed) {
+        emit(state.copyWith(isLoading: false, error: userMessageOf(e)));
+      }
     }
   }
 }

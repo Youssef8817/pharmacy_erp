@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Cleartext HTTP is only enabled in debug/profile manifests for the
+         local emulator backend. Release builds must use HTTPS
+         (enforced at startup via API_BASE_URL). -->
     <application
-        android:label="front"
+        android:label="Pharmacy ERP"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

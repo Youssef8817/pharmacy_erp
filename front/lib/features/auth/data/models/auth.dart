@@ -1,36 +1,128 @@
-import 'package:json_annotation/json_annotation.dart';
+import 'package:front/core/json_helpers.dart';
 
-part 'auth.g.dart';
+/// A pharmacy the signed-in user may operate on (Owner: every pharmacy
+/// they own; employees: their single home pharmacy).
+class AccessiblePharmacy {
+  final int id;
+  final String name;
 
-@JsonSerializable()
+  const AccessiblePharmacy({required this.id, required this.name});
+
+  factory AccessiblePharmacy.fromJson(Map<String, dynamic> json) =>
+      AccessiblePharmacy(
+        id: asIntOr(json['id'], 0),
+        name: asStringOr(json['name'], ''),
+      );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
+}
+
+/// Authenticated user as returned by `POST /v1/login`, `POST /v1/register`
+/// and `GET /v1/me` (the latter eager-loads the `pharmacy` relation).
 class User {
   final int id;
   final String name;
   final String email;
-  final String role;
-  final int pharmacyId;
+  final String? role;
+  final int? pharmacyId;
   final int? branchId;
+
+  /// Pharmacy display name, resolved from the nested `pharmacy` relation
+  /// on `/me` when present.
   final String? pharmacyName;
   final String? branchName;
-  final String createdAt;
+  final String? createdAt;
+  final String? phone;
+  final String? status;
+
+  /// Resolved section permissions (role defaults + per-user overrides),
+  /// keyed by section: dashboard, pharmacies, pos, products, inventory,
+  /// purchases, suppliers, returns, stocktaking, cashbox, financials,
+  /// reports, users, settings.
+  final Map<String, bool> permissions;
+
+  /// Pharmacies this user may switch between (Owner workspace).
+  final List<AccessiblePharmacy> accessiblePharmacies;
+  final int? activePharmacyId;
 
   const User({
     required this.id,
     required this.name,
     required this.email,
-    required this.role,
-    required this.pharmacyId,
+    this.role,
+    this.pharmacyId,
     this.branchId,
     this.pharmacyName,
     this.branchName,
-    required this.createdAt,
+    this.createdAt,
+    this.phone,
+    this.status,
+    this.permissions = const {},
+    this.accessiblePharmacies = const [],
+    this.activePharmacyId,
   });
 
-  factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
-  Map<String, dynamic> toJson() => _$UserToJson(this);
+  bool hasPermission(String key) {
+    if (permissions.isNotEmpty) return permissions[key] ?? false;
+    // Fallback for cached profiles issued before permissions existed.
+    return switch (role) {
+      'owner' => true,
+      'pharmacist' => !['pharmacies', 'users', 'settings'].contains(key),
+      'cashier' => ['dashboard', 'pos', 'inventory', 'cashbox'].contains(key),
+      _ => false,
+    };
+  }
+
+  factory User.fromJson(Map<String, dynamic> json) {
+    final pharmacy = json['pharmacy'];
+    final rawPermissions = json['permissions'];
+    return User(
+      id: asIntOr(json['id'], 0),
+      name: asStringOr(json['name'], ''),
+      email: asStringOr(json['email'], ''),
+      role: asString(json['role']),
+      pharmacyId: asInt(json['pharmacy_id']),
+      branchId: asInt(json['branch_id']),
+      pharmacyName: pharmacy is Map
+          ? asString(pharmacy['name']) ?? asString(json['pharmacy_name'])
+          : asString(json['pharmacy_name']),
+      branchName: asString(json['branch_name']),
+      createdAt: asString(json['created_at']),
+      phone: asString(json['phone']),
+      status: asString(json['status']),
+      permissions: rawPermissions is Map
+          ? rawPermissions.map(
+              (k, v) => MapEntry(k.toString(), v == true || v == 1),
+            )
+          : const {},
+      accessiblePharmacies: asList(
+        json['accessible_pharmacies'],
+        AccessiblePharmacy.fromJson,
+      ),
+      activePharmacyId: asInt(json['active_pharmacy_id']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'email': email,
+    'role': role,
+    'pharmacy_id': pharmacyId,
+    'branch_id': branchId,
+    'pharmacy_name': pharmacyName,
+    'branch_name': branchName,
+    'created_at': createdAt,
+    'phone': phone,
+    'status': status,
+    'permissions': permissions,
+    'accessible_pharmacies': accessiblePharmacies
+        .map((e) => e.toJson())
+        .toList(),
+    'active_pharmacy_id': activePharmacyId,
+  };
 
   User copyWith({
-    int? id,
     String? name,
     String? email,
     String? role,
@@ -39,9 +131,14 @@ class User {
     String? pharmacyName,
     String? branchName,
     String? createdAt,
+    String? phone,
+    String? status,
+    Map<String, bool>? permissions,
+    List<AccessiblePharmacy>? accessiblePharmacies,
+    int? activePharmacyId,
   }) {
     return User(
-      id: id ?? this.id,
+      id: id,
       name: name ?? this.name,
       email: email ?? this.email,
       role: role ?? this.role,
@@ -50,6 +147,11 @@ class User {
       pharmacyName: pharmacyName ?? this.pharmacyName,
       branchName: branchName ?? this.branchName,
       createdAt: createdAt ?? this.createdAt,
+      phone: phone ?? this.phone,
+      status: status ?? this.status,
+      permissions: permissions ?? this.permissions,
+      accessiblePharmacies: accessiblePharmacies ?? this.accessiblePharmacies,
+      activePharmacyId: activePharmacyId ?? this.activePharmacyId,
     );
   }
 
@@ -69,13 +171,22 @@ class User {
           createdAt == other.createdAt;
 
   @override
-  int get hashCode => Object.hash(id, name, email, role, pharmacyId, branchId, pharmacyName, branchName, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    email,
+    role,
+    pharmacyId,
+    branchId,
+    pharmacyName,
+    branchName,
+    createdAt,
+  );
 
   @override
-  String toString() => 'User(id: $id, name: $name, email: $email, role: $role, pharmacyId: $pharmacyId, branchId: $branchId, pharmacyName: $pharmacyName, branchName: $branchName, createdAt: $createdAt)';
+  String toString() => 'User(id: $id, email: $email, role: $role)';
 }
 
-@JsonSerializable()
 class LoginRequest {
   final String email;
   final String password;
@@ -85,126 +196,52 @@ class LoginRequest {
     required this.password,
   });
 
-  factory LoginRequest.fromJson(Map<String, dynamic> json) => _$LoginRequestFromJson(json);
-  Map<String, dynamic> toJson() => _$LoginRequestToJson(this);
-
-  LoginRequest copyWith({
-    String? email,
-    String? password,
-  }) {
-    return LoginRequest(
-      email: email ?? this.email,
-      password: password ?? this.password,
-    );
-  }
+  Map<String, dynamic> toJson() => {'email': email, 'password': password};
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LoginRequest &&
-          runtimeType == other.runtimeType &&
-          email == other.email &&
-          password == other.password;
-
-  @override
-  int get hashCode => Object.hash(email, password);
-
-  @override
-  String toString() => 'LoginRequest(email: $email, password: $password)';
+  String toString() => 'LoginRequest(email: $email, password: <redacted>)';
 }
 
-@JsonSerializable()
+/// Backend register contract: creates a pharmacy + owner user and returns
+/// the same `{token, user}` shape as login.
+class RegisterRequest {
+  final String pharmacyName;
+  final String name;
+  final String email;
+  final String password;
+
+  const RegisterRequest({
+    required this.pharmacyName,
+    required this.name,
+    required this.email,
+    required this.password,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'pharmacy_name': pharmacyName,
+    'name': name,
+    'email': email,
+    'password': password,
+  };
+
+  @override
+  String toString() =>
+      'RegisterRequest(pharmacyName: $pharmacyName, email: $email, password: <redacted>)';
+}
+
 class LoginResponse {
   final String token;
   final User user;
 
-  const LoginResponse({
-    required this.token,
-    required this.user,
-  });
+  const LoginResponse({required this.token, required this.user});
 
-  factory LoginResponse.fromJson(Map<String, dynamic> json) => _$LoginResponseFromJson(json);
-  Map<String, dynamic> toJson() => _$LoginResponseToJson(this);
-
-  LoginResponse copyWith({
-    String? token,
-    User? user,
-  }) {
+  factory LoginResponse.fromJson(Map<String, dynamic> json) {
     return LoginResponse(
-      token: token ?? this.token,
-      user: user ?? this.user,
+      token: asStringOr(json['token'], ''),
+      user: User.fromJson(asMap(json['user'])),
     );
   }
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LoginResponse &&
-          runtimeType == other.runtimeType &&
-          token == other.token &&
-          user == other.user;
-
-  @override
-  int get hashCode => Object.hash(token, user);
-
-  @override
-  String toString() => 'LoginResponse(token: $token, user: $user)';
-}
-
-@JsonSerializable()
-class RegisterRequest {
-  final String name;
-  final String email;
-  final String password;
-  final String passwordConfirmation;
-  final int pharmacyId;
-  final String role;
-
-  const RegisterRequest({
-    required this.name,
-    required this.email,
-    required this.password,
-    required this.passwordConfirmation,
-    required this.pharmacyId,
-    required this.role,
-  });
-
-  factory RegisterRequest.fromJson(Map<String, dynamic> json) => _$RegisterRequestFromJson(json);
-  Map<String, dynamic> toJson() => _$RegisterRequestToJson(this);
-
-  RegisterRequest copyWith({
-    String? name,
-    String? email,
-    String? password,
-    String? passwordConfirmation,
-    int? pharmacyId,
-    String? role,
-  }) {
-    return RegisterRequest(
-      name: name ?? this.name,
-      email: email ?? this.email,
-      password: password ?? this.password,
-      passwordConfirmation: passwordConfirmation ?? this.passwordConfirmation,
-      pharmacyId: pharmacyId ?? this.pharmacyId,
-      role: role ?? this.role,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is RegisterRequest &&
-          runtimeType == other.runtimeType &&
-          name == other.name &&
-          email == other.email &&
-          password == other.password &&
-          passwordConfirmation == other.passwordConfirmation &&
-          pharmacyId == other.pharmacyId &&
-          role == other.role;
-
-  @override
-  int get hashCode => Object.hash(name, email, password, passwordConfirmation, pharmacyId, role);
-
-  @override
-  String toString() => 'RegisterRequest(name: $name, email: $email, password: $password, passwordConfirmation: $passwordConfirmation, pharmacyId: $pharmacyId, role: $role)';
+  String toString() => 'LoginResponse(user: ${user.email}, token: <redacted>)';
 }

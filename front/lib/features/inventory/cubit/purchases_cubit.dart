@@ -1,55 +1,29 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:front/features/inventory/data/repositories/purchase_repository.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/features/inventory/data/models/purchase.dart';
+import 'package:front/features/inventory/data/repositories/purchase_repository.dart';
+
 import 'inventory_state.dart';
 
+/// Purchase creation only — the backend exposes no list/receive workflow.
 class PurchasesCubit extends Cubit<PurchasesState> {
-  final PurchaseRepository _purchaseRepository;
+  final PurchaseRepository _repository;
 
-  PurchasesCubit(this._purchaseRepository) : super(PurchasesInitial());
+  PurchasesCubit(this._repository) : super(const PurchasesState());
 
-  Future<void> load({String? cursor}) async {
-    if (cursor == null) {
-      emit(PurchasesLoading());
-    }
+  Future<Purchase> create(CreatePurchaseRequest request) async {
+    if (!isClosed) emit(state.copyWith(isLoading: true, error: null));
     try {
-      final response = await _purchaseRepository.list(cursor: cursor);
-      if (cursor == null) {
-        emit(PurchasesLoaded(
-          items: response.items,
-          nextCursor: response.nextCursor,
-          hasMore: response.hasMore,
-        ));
-      } else {
-        final currentState = state;
-        if (currentState is PurchasesLoaded) {
-          emit(PurchasesLoaded(
-            items: [...currentState.items, ...response.items],
-            nextCursor: response.nextCursor,
-            hasMore: response.hasMore,
-          ));
-        }
+      final purchase = await _repository.create(request);
+      if (!isClosed) {
+        emit(state.copyWith(isLoading: false, lastCreated: purchase));
       }
+      return purchase;
     } catch (e) {
-      emit(PurchasesError(e.toString()));
-    }
-  }
-
-  Future<void> create(CreatePurchaseRequest request) async {
-    try {
-      await _purchaseRepository.create(request);
-      await load();
-    } catch (e) {
-      emit(PurchasesError(e.toString()));
-    }
-  }
-
-  Future<void> receive(int id, ReceivePurchaseRequest request) async {
-    try {
-      await _purchaseRepository.receive(id, request);
-      await load();
-    } catch (e) {
-      emit(PurchasesError(e.toString()));
+      if (!isClosed) {
+        emit(state.copyWith(isLoading: false, error: userMessageOf(e)));
+      }
+      rethrow;
     }
   }
 }

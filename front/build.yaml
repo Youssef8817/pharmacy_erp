@@ -1,19 +1,12 @@
-builders:
-  json_serializable:
-    target: ":json_serializable"
-    import: "package:json_serializable/builder.dart"
-    builder_factories: ["jsonSerializable"]
-    build_extensions: {".dart": [".g.dart"]}
-    auto_apply: dependents
-    build_to: source
-
 targets:
   $default:
     builders:
       json_serializable:
         generate_for:
-          - lib/features/**/*.dart
-          - lib/core/**/*.dart
-    sources:
-      - lib/**
-      - $package$
+          - lib/core/models/*.dart
+          - lib/features/**/data/models/*.dart
+          - lib/features/sync/data/models/*.dart
+        options:
+          any_map: true
+          checked: true
+          explicit_to_json: true

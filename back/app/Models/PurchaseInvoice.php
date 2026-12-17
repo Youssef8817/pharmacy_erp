@@ -11,10 +11,14 @@ class PurchaseInvoice extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'supplier_id', 'total', 'received_at'];
+    protected $fillable = ['pharmacy_id', 'branch_id', 'supplier_id', 'invoice_no', 'invoice_date', 'total', 'discount', 'tax_amount', 'paid_amount', 'payment_method', 'status', 'notes', 'received_at'];
 
     protected $casts = [
         'total' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
+        'paid_amount' => 'decimal:2',
+        'invoice_date' => 'date',
         'received_at' => 'datetime',
     ];
 

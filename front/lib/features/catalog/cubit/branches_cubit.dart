@@ -1,80 +1,55 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:front/features/catalog/data/repositories/branch_repository.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/features/catalog/data/models/branch.dart';
+import 'package:front/features/catalog/data/repositories/branch_repository.dart';
+
 import 'catalog_state.dart';
 
 class BranchesCubit extends Cubit<BranchesState> {
-  final BranchRepository _branchRepository;
+  final BranchRepository _repository;
 
-  BranchesCubit(this._branchRepository) : super(BranchesInitial());
+  BranchesCubit(this._repository) : super(const BranchesState());
 
-  Future<void> load({String? cursor}) async {
-    if (cursor == null) {
-      emit(state.copyWith(isLoading: true, error: null));
+  Future<void> load() async {
+    if (!isClosed) {
+      emit(state.copyWith(status: ListStatus.loading, error: null));
     }
     try {
-      final response = await _branchRepository.list(cursor: cursor);
-      if (cursor == null) {
-        emit(state.copyWith(
-          items: response.items,
-          nextCursor: response.nextCursor,
-          hasMore: response.hasMore,
-          isLoading: false,
-        ));
-      } else {
-        emit(state.copyWith(
-          items: [...state.items, ...response.items],
-          nextCursor: response.nextCursor,
-          hasMore: response.hasMore,
-          isLoading: false,
-        ));
-      }
+      final items = await _repository.list();
+      if (isClosed) return;
+      emit(
+        state.copyWith(status: ListStatus.loaded, items: items, error: null),
+      );
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
+      if (isClosed) return;
+      emit(state.copyWith(status: ListStatus.error, error: userMessageOf(e)));
     }
   }
 
-  Future<void> create(Branch branch) async {
-    emit(state.copyWith(isLoading: true, error: null));
-    try {
-      await _branchRepository.create(branch);
-      await load();
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
-    }
+  Future<Branch> create(Branch branch) async {
+    final created = await _repository.create(branch);
+    await load();
+    return created;
   }
 
-  Future<void> update(int id, Branch branch) async {
-    emit(state.copyWith(isLoading: true, error: null));
-    try {
-      await _branchRepository.update(id, branch);
-      await load();
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
-    }
+  Future<Branch> update(Branch branch) async {
+    final updated = await _repository.update(branch.id, branch);
+    await load();
+    return updated;
   }
 
   Future<void> delete(int id) async {
-    emit(state.copyWith(isLoading: true, error: null));
-    try {
-      await _branchRepository.delete(id);
-      await load();
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
-    }
+    await _repository.delete(id);
+    await load();
   }
 
-  Future<void> generateApiKey(int id) async {
-    emit(state.copyWith(isLoading: true, error: null));
-    try {
-      await _branchRepository.generateApiKey(id);
-      await load();
-    } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e.toString()));
-    }
-  }
+  Future<String> generateApiKey(int id) => _repository.generateApiKey(id);
 
-  Future<SyncStatus> getSyncStatus(int id) async {
-    return await _branchRepository.getSyncStatus(id);
+  Future<SyncStatus> getSyncStatus(int branchId) async {
+    final status = await _repository.getSyncStatus(branchId);
+    if (!isClosed) {
+      emit(state.copyWith(syncStatus: status, error: null));
+    }
+    return status;
   }
 }

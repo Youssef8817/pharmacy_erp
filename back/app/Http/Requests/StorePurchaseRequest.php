@@ -20,7 +20,16 @@ class StorePurchaseRequest extends FormRequest
             'items.*.qty' => 'required|integer|min:1',
             'items.*.unit_cost' => 'nullable|numeric|min:0',
             'items.*.batch_no' => 'nullable|string|max:100',
+            'items.*.production_date' => 'nullable|date',
             'items.*.expiry_date' => 'required|date|after:today',
+            'invoice_no' => 'nullable|string|max:100',
+            'invoice_date' => 'nullable|date',
+            'discount' => 'nullable|numeric|min:0',
+            'tax_amount' => 'nullable|numeric|min:0',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'nullable|in:cash,card,mixed,credit',
+            'notes' => 'nullable|string|max:1000',
+            'shift_id' => 'nullable|exists:shifts,id',
         ];
     }
 }

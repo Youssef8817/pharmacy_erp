@@ -30,12 +30,13 @@ class ReservationController extends Controller
         );
     }
 
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
         // Internal (staff) representation: full record, same-pharmacy users only.
         $reservation = Reservation::findOrFail($id);
+        $user = $request->user('sanctum');
 
-        if ($reservation->pharmacy_id !== auth()->user()->pharmacy_id) {
+        if ($reservation->pharmacy_id !== $user->pharmacy_id) {
             return response()->json(['message' => 'Forbidden: reservation belongs to another pharmacy'], 403);
         }
 
@@ -62,12 +63,13 @@ class ReservationController extends Controller
         ];
     }
 
-    public function accept(int $id)
+    public function accept(Request $request, int $id)
     {
         $reservation = Reservation::findOrFail($id);
+        $user = $request->user('sanctum');
 
         // Authorization: only users from the same pharmacy can accept
-        if ($reservation->pharmacy_id !== auth()->user()->pharmacy_id) {
+        if ($reservation->pharmacy_id !== $user->pharmacy_id) {
             return response()->json(['message' => 'Forbidden: reservation belongs to another pharmacy'], 403);
         }
 
@@ -78,12 +80,13 @@ class ReservationController extends Controller
         }
     }
 
-    public function reject(int $id)
+    public function reject(Request $request, int $id)
     {
         $reservation = Reservation::findOrFail($id);
+        $user = $request->user('sanctum');
 
         // Authorization: only users from the same pharmacy can reject
-        if ($reservation->pharmacy_id !== auth()->user()->pharmacy_id) {
+        if ($reservation->pharmacy_id !== $user->pharmacy_id) {
             return response()->json(['message' => 'Forbidden: reservation belongs to another pharmacy'], 403);
         }
 

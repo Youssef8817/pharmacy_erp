@@ -7,16 +7,16 @@ use Illuminate\Http\Request;
 
 class BranchController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pharmacyId = auth()->user()->pharmacy_id;
+        $pharmacyId = $request->user('sanctum')->pharmacy_id;
 
         return PharmacyBranch::where('pharmacy_id', $pharmacyId)->get();
     }
 
     public function store(Request $request)
     {
-        $user = auth()->user();
+        $user = $request->user('sanctum');
 
         if (! $user->hasRole(['owner'])) {
             abort(403, 'Only pharmacy owners can create branches');
@@ -48,9 +48,9 @@ class BranchController extends Controller
         return $branch;
     }
 
-    public function show(PharmacyBranch $branch)
+    public function show(Request $request, PharmacyBranch $branch)
     {
-        $user = auth()->user();
+        $user = $request->user('sanctum');
         if ($branch->pharmacy_id !== $user->pharmacy_id) {
             abort(403);
         }
@@ -60,7 +60,7 @@ class BranchController extends Controller
 
     public function update(Request $request, PharmacyBranch $branch)
     {
-        $user = auth()->user();
+        $user = $request->user('sanctum');
         if ($branch->pharmacy_id !== $user->pharmacy_id) {
             abort(403);
         }
@@ -85,9 +85,9 @@ class BranchController extends Controller
         return $branch;
     }
 
-    public function destroy(PharmacyBranch $branch)
+    public function destroy(Request $request, PharmacyBranch $branch)
     {
-        $user = auth()->user();
+        $user = $request->user('sanctum');
         if ($branch->pharmacy_id !== $user->pharmacy_id) {
             abort(403);
         }
@@ -101,9 +101,9 @@ class BranchController extends Controller
         return response()->noContent();
     }
 
-    public function generateApiKey(PharmacyBranch $branch)
+    public function generateApiKey(Request $request, PharmacyBranch $branch)
     {
-        $user = auth()->user();
+        $user = $request->user('sanctum');
         if ($branch->pharmacy_id !== $user->pharmacy_id) {
             abort(403);
         }

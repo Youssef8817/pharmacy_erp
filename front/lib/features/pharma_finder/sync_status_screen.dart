@@ -1,182 +1,122 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:front/core/cubits.dart';
-import 'package:front/features/catalog/data/models/branch.dart';
-import 'package:front/features/catalog/data/models/branch.dart' as branch_model;
+import 'package:front/core/di/service_locator.dart';
+import 'package:front/features/catalog/cubit/branches_cubit.dart';
+import 'package:front/features/catalog/cubit/catalog_state.dart';
+import 'package:front/features/sync/data/offline_queue_service.dart';
+import 'package:front/features/sync/delta_sync.dart';
+import 'package:front/l10n/app_localizations.dart';
 
-class SyncStatusScreen extends StatelessWidget {
+class SyncStatusScreen extends StatefulWidget {
   final int branchId;
+
   const SyncStatusScreen({super.key, required this.branchId});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<BranchesCubit, BranchesState>(
-      builder: (context, branchesState) {
-        final branch = branchesState.items.firstWhere(
-          (b) => b.id == branchId,
-          orElse: () => Branch(id: branchId, pharmacyId: 0, name: 'غير معروف'),
-        );
+  State<SyncStatusScreen> createState() => _SyncStatusScreenState();
+}
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text('حالة المزامنة: ${branch.name}'),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh),
-                onPressed: () {
-                  context.read<BranchesCubit>().getSyncStatus(branchId);
-                },
-              ),
-            ],
-          ),
-          body: _buildSyncStatusBody(context),
-        );
-      },
+class _SyncStatusScreenState extends State<SyncStatusScreen> {
+  int _queuedCount = 0;
+  int _deadLetterCount = 0;
+  bool _syncing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  Future<void> _refresh() async {
+    await context.read<BranchesCubit>().getSyncStatus(widget.branchId);
+    final queue = sl<OfflineQueueService>();
+    final pending = await queue.getPendingCount();
+    final dead = await queue.getDeadLetterCount();
+    if (!mounted) return;
+    setState(() {
+      _queuedCount = pending;
+      _deadLetterCount = dead;
+    });
+  }
+
+  Future<void> _syncNow() async {
+    setState(() => _syncing = true);
+    await sl<DeltaSync>().syncNow();
+    if (!mounted) return;
+    setState(() => _syncing = false);
+    await _refresh();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).syncCompleted)),
     );
   }
 
-  Widget _buildSyncStatusBody(BuildContext context) {
-    return FutureBuilder<SyncStatus>(
-      future: context.read<BranchesCubit>().getSyncStatus(branchId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        } else if (snapshot.hasError) {
-          return Center(
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.syncStatusTitle)),
+      body: BlocBuilder<BranchesCubit, BranchesState>(
+        builder: (context, state) {
+          final status = state.syncStatus;
+          return Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                if (status == null)
+                  Text('${l10n.branchName}: ${widget.branchId}')
+                else ...[
+                  ListTile(
+                    leading: const Icon(Icons.store),
+                    title: Text(status.branchName),
+                    subtitle: Text(
+                      status.isSynced
+                          ? l10n.statusSynced
+                          : l10n.statusNotSynced,
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.sync),
+                    title: Text(
+                      '${l10n.lastSyncedAt}: ${status.lastSyncedAt ?? l10n.neverSynced}',
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.pending_actions),
+                    title: Text(
+                      '${l10n.pendingChanges}: ${status.pendingChanges}',
+                    ),
+                  ),
+                ],
+                ListTile(
+                  leading: const Icon(Icons.shopping_cart_outlined),
+                  title: Text('${l10n.queuedSales}: $_queuedCount'),
+                ),
+                if (_deadLetterCount > 0)
+                  ListTile(
+                    leading: Icon(
+                      Icons.error_outline,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    title: Text('$_deadLetterCount'),
+                  ),
                 const SizedBox(height: 16),
-                Text('خطأ: ${snapshot.error}'),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () {
-                    setState(() {});
-                  },
-                  child: const Text('إعادة المحاولة'),
+                FilledButton.icon(
+                  onPressed: _syncing ? null : _syncNow,
+                  icon: _syncing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.sync),
+                  label: Text(l10n.syncNow),
                 ),
               ],
             ),
           );
-        } else if (snapshot.hasData) {
-          return _buildSyncStatus(context, snapshot.data!);
-        }
-        return const Center(child: Text('لا توجد بيانات'));
-      },
-    );
-  }
-
-  Widget _buildSyncStatus(BuildContext context, SyncStatus status) {
-    final isSynced = status.isSynced;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Status Card
-          Card(
-            color: isSynced
-                ? Colors.green.withValues(alpha: 0.1)
-                : Colors.orange.withValues(alpha: 0.1),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Icon(
-                    isSynced ? Icons.cloud_done : Icons.cloud_off,
-                    size: 48,
-                    color: isSynced ? Colors.green : Colors.orange,
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isSynced ? 'متم المزامنة' : 'يوجد تغييرات معلقة',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: isSynced ? Colors.green : Colors.orange,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'التغييرات المعلقة: ${status.pendingChanges}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Details
-          Text('التفاصيل', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          _InfoRow(label: 'الفرع', value: status.branchName),
-          _InfoRow(label: 'آخر مزامنة', value: status.lastSyncedAt ?? 'لم تتم مزامنة أبداً'),
-          _InfoRow(label: 'التغييرات المعلقة', value: '${status.pendingChanges}'),
-          _InfoRow(label: 'الحالة', value: isSynced ? 'متم المزامنة' : 'غير متم المزامنة'),
-
-          const SizedBox(height: 24),
-
-          // Actions
-          Text('الإجراءات', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              FilledButton.icon(
-                icon: const Icon(Icons.sync),
-                label: const Text('مزامنة الآن'),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('سيتم تنفيذ المزامنة قريباً')),
-                  );
-                },
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.history),
-                label: const Text('سجل المزامنة'),
-                onPressed: () {
-                  // TODO: Show sync history
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-          ),
-          Expanded(child: Text(value, style: Theme.of(context).textTheme.bodyMedium)),
-        ],
+        },
       ),
     );
   }

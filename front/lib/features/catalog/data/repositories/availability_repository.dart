@@ -1,12 +1,19 @@
 import 'package:front/core/api_client_interface.dart';
-import '../models/availability.dart';
+import 'package:front/core/json_helpers.dart';
+import 'package:front/features/catalog/data/models/availability.dart';
 
 class AvailabilityRepository {
-  final ApiClientInterface apiClient;
-  AvailabilityRepository(this.apiClient);
+  final ApiClientInterface _api;
 
-  Future<PaginatedAvailabilityResponse> changes({String? cursor, int limit = 500}) async {
-    final res = await apiClient.get('/public/v1/availability/changes', queryParameters: {if (cursor != null) 'cursor': cursor, 'limit': limit});
-    return PaginatedAvailabilityResponse.fromJson(res.data as Map<String, dynamic>);
+  AvailabilityRepository(this._api);
+
+  /// Public delta feed: `GET /public/v1/availability/changes?cursor=…`.
+  Future<PaginatedAvailabilityResponse> changes({String? cursor}) async {
+    final res = await _api.get(
+      '/public/v1/availability/changes',
+      queryParameters: cursor != null ? {'cursor': cursor} : null,
+      extra: {'skipAuth': true},
+    );
+    return PaginatedAvailabilityResponse.fromJson(bodyMap(res.data));
   }
 }

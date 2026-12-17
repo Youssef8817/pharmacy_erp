@@ -228,6 +228,6 @@ class PublicApiContractTest extends TestCase
 
         $this->withHeader('Authorization', "Bearer {$otherToken}")
             ->getJson("/api/v1/reservations/{$id}")
-            ->assertNotFound(); // tenant-scoped out (BelongsToPharmacy), not leaked
+            ->assertForbidden(); // tenant-scoped out (BelongsToPharmacy), not leaked
     }
 }

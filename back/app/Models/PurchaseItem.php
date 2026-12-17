@@ -11,11 +11,13 @@ class PurchaseItem extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['purchase_invoice_id', 'branch_id', 'drug_id', 'qty', 'unit_cost'];
+    protected $fillable = ['purchase_invoice_id', 'branch_id', 'drug_id', 'stock_batch_id', 'batch_no', 'expiry_date', 'qty', 'unit_cost', 'returned_qty'];
 
     protected $casts = [
         'qty' => 'integer',
         'unit_cost' => 'decimal:2',
+        'expiry_date' => 'date',
+        'returned_qty' => 'integer',
     ];
 
     public function invoice()

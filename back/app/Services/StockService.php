@@ -16,28 +16,36 @@ class StockService
         protected FefoService $fefo
     ) {}
 
-    public function receive(int $branchId, int $drugId, string $batchNo, string $expiryDate, int $qty): StockBatch
+    public function receive(int $branchId, int $drugId, string $batchNo, string $expiryDate, int $qty, array $extra = [], ?int $userId = null): StockBatch
     {
-        return DB::transaction(function () use ($branchId, $drugId, $batchNo, $expiryDate, $qty) {
+        return DB::transaction(function () use ($branchId, $drugId, $batchNo, $expiryDate, $qty, $extra, $userId) {
             $branch = PharmacyBranch::find($branchId);
             $pharmacyId = $branch?->pharmacy_id;
 
             $batch = StockBatch::create([
                 'pharmacy_id' => $pharmacyId,
                 'branch_id' => $branchId,
+                'supplier_id' => $extra['supplier_id'] ?? null,
                 'drug_id' => $drugId,
                 'batch_no' => $batchNo,
+                'production_date' => $extra['production_date'] ?? null,
                 'expiry_date' => $expiryDate,
                 'qty' => $qty,
+                'initial_qty' => $qty,
+                'unit_cost' => $extra['unit_cost'] ?? 0,
             ]);
 
             StockMovement::create([
                 'pharmacy_id' => $pharmacyId,
                 'branch_id' => $branchId,
+                'user_id' => $userId,
                 'drug_id' => $drugId,
                 'stock_batch_id' => $batch->id,
                 'type' => 'receive',
                 'qty_change' => $qty,
+                'qty_before' => 0,
+                'qty_after' => $qty,
+                'reason' => $extra['reason'] ?? 'manual',
                 'ref' => 'manual',
             ]);
 
@@ -47,9 +55,9 @@ class StockService
         });
     }
 
-    public function adjust(int $branchId, int $drugId, int $batchId, int $qtyChange, string $reason): void
+    public function adjust(int $branchId, int $drugId, int $batchId, int $qtyChange, string $reason, ?int $userId = null): void
     {
-        DB::transaction(function () use ($branchId, $drugId, $batchId, $qtyChange, $reason) {
+        DB::transaction(function () use ($branchId, $drugId, $batchId, $qtyChange, $reason, $userId) {
             $batch = StockBatch::where('branch_id', $branchId)
                 ->where('id', $batchId)
                 ->lockForUpdate()
@@ -61,6 +69,7 @@ class StockService
                 ]);
             }
 
+            $before = (int) $batch->qty;
             $newQty = $batch->qty + $qtyChange;
             if ($newQty < 0) {
                 throw ValidationException::withMessages([
@@ -77,10 +86,14 @@ class StockService
             StockMovement::create([
                 'pharmacy_id' => $pharmacyId,
                 'branch_id' => $branchId,
+                'user_id' => $userId,
                 'drug_id' => $drugId,
                 'stock_batch_id' => $batch->id,
                 'type' => 'adjustment',
                 'qty_change' => $qtyChange,
+                'qty_before' => $before,
+                'qty_after' => $newQty,
+                'reason' => $reason,
                 'ref' => $reason,
             ]);
 
