@@ -164,6 +164,72 @@ abstract class AppLocalizations {
   /// **'Insights'**
   String get navInsights;
 
+  /// No description provided for @navDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get navDashboard;
+
+  /// No description provided for @navPharmacies.
+  ///
+  /// In en, this message translates to:
+  /// **'Pharmacies'**
+  String get navPharmacies;
+
+  /// No description provided for @navProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get navProducts;
+
+  /// No description provided for @navPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get navPurchases;
+
+  /// No description provided for @navSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get navSuppliers;
+
+  /// No description provided for @navReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get navReturns;
+
+  /// No description provided for @navStocktaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktaking'**
+  String get navStocktaking;
+
+  /// No description provided for @navCashbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashbox & Shifts'**
+  String get navCashbox;
+
+  /// No description provided for @navFinancials.
+  ///
+  /// In en, this message translates to:
+  /// **'Financials'**
+  String get navFinancials;
+
+  /// No description provided for @navUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get navUsers;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
   /// No description provided for @searchOrBarcode.
   ///
   /// In en, this message translates to:
@@ -209,19 +275,19 @@ abstract class AppLocalizations {
   /// No description provided for @subtotal.
   ///
   /// In en, this message translates to:
-  /// **'Subtotal:'**
+  /// **'Subtotal'**
   String get subtotal;
 
   /// No description provided for @discountLabel.
   ///
   /// In en, this message translates to:
-  /// **'Discount:'**
+  /// **'Discount'**
   String get discountLabel;
 
   /// No description provided for @totalLabel.
   ///
   /// In en, this message translates to:
-  /// **'Total:'**
+  /// **'Total'**
   String get totalLabel;
 
   /// No description provided for @amountPaidLabel.
@@ -233,7 +299,7 @@ abstract class AppLocalizations {
   /// No description provided for @changeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Change:'**
+  /// **'Change'**
   String get changeLabel;
 
   /// No description provided for @generalDiscount.
@@ -259,6 +325,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash'**
   String get cash;
+
+  /// No description provided for @cardPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get cardPayment;
+
+  /// No description provided for @mixedPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get mixedPayment;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Method'**
+  String get paymentMethod;
 
   /// No description provided for @saleCompleted.
   ///
@@ -824,95 +908,59 @@ abstract class AppLocalizations {
   /// **'Operation failed'**
   String get operationFailedPrefix;
 
-  /// No description provided for @navDashboard.
+  /// No description provided for @myPharmacy.
   ///
   /// In en, this message translates to:
-  /// **'Dashboard'**
-  String get navDashboard;
+  /// **'My Pharmacy'**
+  String get myPharmacy;
 
-  /// No description provided for @navPharmacies.
+  /// No description provided for @shiftOpen.
   ///
   /// In en, this message translates to:
-  /// **'Pharmacies'**
-  String get navPharmacies;
+  /// **'Shift Open'**
+  String get shiftOpen;
 
-  /// No description provided for @navProducts.
+  /// No description provided for @shiftClosed.
   ///
   /// In en, this message translates to:
-  /// **'Products'**
-  String get navProducts;
+  /// **'Shift Closed'**
+  String get shiftClosed;
 
-  /// No description provided for @navPurchases.
+  /// No description provided for @since.
   ///
   /// In en, this message translates to:
-  /// **'Purchases'**
-  String get navPurchases;
+  /// **'Since'**
+  String get since;
 
-  /// No description provided for @navSuppliers.
+  /// No description provided for @lightMode.
   ///
   /// In en, this message translates to:
-  /// **'Suppliers'**
-  String get navSuppliers;
+  /// **'Light Mode'**
+  String get lightMode;
 
-  /// No description provided for @navReturns.
+  /// No description provided for @darkMode.
   ///
   /// In en, this message translates to:
-  /// **'Returns'**
-  String get navReturns;
+  /// **'Dark Mode'**
+  String get darkMode;
 
-  /// No description provided for @navStocktaking.
+  /// No description provided for @changeLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Stocktaking'**
-  String get navStocktaking;
+  /// **'Change Language'**
+  String get changeLanguage;
 
-  /// No description provided for @navCashbox.
+  /// No description provided for @globalSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Cashbox & Shifts'**
-  String get navCashbox;
+  /// **'Search system... (F2)'**
+  String get globalSearchHint;
 
-  /// No description provided for @navFinancials.
+  /// No description provided for @notifications.
   ///
   /// In en, this message translates to:
-  /// **'Financials'**
-  String get navFinancials;
-
-  /// No description provided for @navUsersSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Users & Settings'**
-  String get navUsersSettings;
-
-  /// No description provided for @cardPayment.
-  ///
-  /// In en, this message translates to:
-  /// **'Card'**
-  String get cardPayment;
-
-  /// No description provided for @mixedPayment.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixed'**
-  String get mixedPayment;
-
-  /// No description provided for @noOpenShift.
-  ///
-  /// In en, this message translates to:
-  /// **'No open shift — open a shift before cash sales'**
-  String get noOpenShift;
-
-  /// No description provided for @openShift.
-  ///
-  /// In en, this message translates to:
-  /// **'Open shift'**
-  String get openShift;
-
-  /// No description provided for @activePharmacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Active pharmacy'**
-  String get activePharmacy;
+  /// **'Notifications'**
+  String get notifications;
 
   /// No description provided for @showPassword.
   ///
@@ -973,6 +1021,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Passwords do not match'**
   String get passwordMismatch;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Pharmacy Management System'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you need to manage your pharmacy smartly and efficiently'**
+  String get welcomeSubtitle;
+
+  /// No description provided for @refreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshTooltip;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @noOpenShift.
+  ///
+  /// In en, this message translates to:
+  /// **'No open shift'**
+  String get noOpenShift;
+
+  /// No description provided for @openCashbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Open cashbox'**
+  String get openCashbox;
+
+  /// No description provided for @type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get type;
+
+  /// No description provided for @decrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decrease;
+
+  /// No description provided for @increase.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increase;
+
+  /// No description provided for @resetLinkSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset link sent'**
+  String get resetLinkSent;
+
+  /// No description provided for @resetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset failed'**
+  String get resetFailed;
+
+  /// No description provided for @adjustmentBelowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment would deplete stock below current quantity'**
+  String get adjustmentBelowZero;
+
+  /// No description provided for @alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get alerts;
 }
 
 class _AppLocalizationsDelegate

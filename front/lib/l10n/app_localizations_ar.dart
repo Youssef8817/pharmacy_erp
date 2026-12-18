@@ -43,6 +43,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navInsights => 'الرؤى';
 
   @override
+  String get navDashboard => 'لوحة التحكم';
+
+  @override
+  String get navPharmacies => 'إدارة الصيدليات';
+
+  @override
+  String get navProducts => 'المنتجات والأدوية';
+
+  @override
+  String get navPurchases => 'المشتريات';
+
+  @override
+  String get navSuppliers => 'الموردون';
+
+  @override
+  String get navReturns => 'المرتجعات';
+
+  @override
+  String get navStocktaking => 'الجرد';
+
+  @override
+  String get navCashbox => 'الخزينة والورديات';
+
+  @override
+  String get navFinancials => 'الإدارة المالية';
+
+  @override
+  String get navUsers => 'المستخدمون';
+
+  @override
+  String get navSettings => 'الإعدادات';
+
+  @override
   String get searchOrBarcode => 'البحث / الباركود';
 
   @override
@@ -61,22 +94,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get quantity => 'الكمية';
 
   @override
-  String get totals => 'الإجمالي';
+  String get totals => 'الإجماليات';
 
   @override
-  String get subtotal => 'المجموع الفرعي:';
+  String get subtotal => 'المجموع الفرعي';
 
   @override
-  String get discountLabel => 'الخصم:';
+  String get discountLabel => 'الخصم';
 
   @override
-  String get totalLabel => 'الإجمالي النهائي:';
+  String get totalLabel => 'الإجمالي';
 
   @override
   String get amountPaidLabel => 'المبلغ المدفوع';
 
   @override
-  String get changeLabel => 'الباقي المتبقي:';
+  String get changeLabel => 'الباقي';
 
   @override
   String get generalDiscount => 'خصم عام';
@@ -89,6 +122,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cash => 'نقدي';
+
+  @override
+  String get cardPayment => 'بطاقة';
+
+  @override
+  String get mixedPayment => 'مختلط';
+
+  @override
+  String get paymentMethod => 'طريقة الدفع';
 
   @override
   String get saleCompleted => 'تم إتمام البيع بنجاح';
@@ -275,7 +317,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noData => 'لا توجد بيانات';
 
   @override
-  String get totalSalesCount => 'المبيعات';
+  String get totalSalesCount => 'عدد المبيعات';
 
   @override
   String get revenue => 'الإيرادات';
@@ -374,50 +416,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get operationFailedPrefix => 'فشلت العملية';
 
   @override
-  String get navDashboard => 'لوحة التحكم';
+  String get myPharmacy => 'صيدليتي';
 
   @override
-  String get navPharmacies => 'إدارة الصيدليات';
+  String get shiftOpen => 'الشفت مفتوح';
 
   @override
-  String get navProducts => 'المنتجات والأدوية';
+  String get shiftClosed => 'الشفت مغلق';
 
   @override
-  String get navPurchases => 'المشتريات';
+  String get since => 'منذ';
 
   @override
-  String get navSuppliers => 'الموردون';
+  String get lightMode => 'الوضع الفاتح';
 
   @override
-  String get navReturns => 'المرتجعات';
+  String get darkMode => 'الوضع الداكن';
 
   @override
-  String get navStocktaking => 'الجرد';
+  String get changeLanguage => 'تغيير اللغة';
 
   @override
-  String get navCashbox => 'الخزينة والورديات';
+  String get globalSearchHint => 'البحث في النظام... (F2)';
 
   @override
-  String get navFinancials => 'الإدارة المالية';
-
-  @override
-  String get navUsersSettings => 'المستخدمون والإعدادات';
-
-  @override
-  String get cardPayment => 'بطاقة';
-
-  @override
-  String get mixedPayment => 'مختلط';
-
-  @override
-  String get noOpenShift =>
-      'لا توجد وردية مفتوحة — افتح وردية قبل البيع النقدي';
-
-  @override
-  String get openShift => 'فتح وردية';
-
-  @override
-  String get activePharmacy => 'الصيدلية النشطة';
+  String get notifications => 'الإشعارات';
 
   @override
   String get showPassword => 'إظهار كلمة المرور';
@@ -448,4 +471,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get passwordMismatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get welcomeTitle => 'مرحباً بك في نظام إدارة الصيدلية';
+
+  @override
+  String get welcomeSubtitle => 'كل ما تحتاجه لإدارة صيدليتك بذكاء وكفاءة';
+
+  @override
+  String get refreshTooltip => 'تحديث';
+
+  @override
+  String get clear => 'مسح';
+
+  @override
+  String get noOpenShift => 'لا يوجد شفت مفتوح';
+
+  @override
+  String get openCashbox => 'فتح الخزينة';
+
+  @override
+  String get type => 'النوع';
+
+  @override
+  String get decrease => 'تقليل';
+
+  @override
+  String get increase => 'زيادة';
+
+  @override
+  String get resetLinkSent => 'تم إرسال رابط الاستعادة';
+
+  @override
+  String get resetFailed => 'فشل الاستعادة';
+
+  @override
+  String get adjustmentBelowZero =>
+      'ستقلل التسوية المخزون أقل من الكمية الحالية';
+
+  @override
+  String get alerts => 'التنبيهات';
 }

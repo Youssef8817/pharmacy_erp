@@ -31,6 +31,10 @@ class AuthRepository {
   /// Rotates the Sanctum token: creates a new one and revokes the current
   /// one server-side. Only valid while the current token still works;
   /// an already-invalid token surfaces a 401 and the caller must re-login.
+  Future<void> resetPassword(String email) async {
+    await _api.post('/v1/forgot-password', data: {'email': email});
+  }
+
   Future<String> refreshToken() async {
     final res = await _api.post('/v1/refresh');
     final token = asStringOr(bodyMap(res.data)['token'], '');

@@ -3,8 +3,12 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:front/core/theme/app_colors.dart';
+import 'package:front/core/theme/design_tokens.dart';
 import 'package:front/core/utils/receipt.dart';
+import 'package:front/core/widgets/states.dart';
 import 'package:front/features/catalog/cubit/catalog_state.dart';
 import 'package:front/features/catalog/cubit/drugs_cubit.dart';
 import 'package:front/features/catalog/data/models/drug.dart';
@@ -16,6 +20,7 @@ import 'package:front/features/pos/data/models/sale.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
 import 'package:front/features/saas_ops/cubit/shift_cubit.dart';
 import 'package:front/l10n/app_localizations.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 typedef PayActionReady = void Function(Future<void> Function() action);
 typedef FocusActionReady = void Function(VoidCallback action);
@@ -63,7 +68,6 @@ class _PosScreenState extends State<PosScreen> {
     widget.onDeleteSelectedReady?.call(_deleteSelectedCartItem);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _searchFocusNode.requestFocus();
-      // Shifts gate cash sales: load the current one for the banner/pay flow.
       context.read<ShiftCubit>().loadCurrentShift();
     });
   }
@@ -77,8 +81,6 @@ class _PosScreenState extends State<PosScreen> {
     super.dispose();
   }
 
-  /// Stable idempotency key for the current cart attempt: retries reuse
-  /// it (server returns the original invoice), success/clear rotates it.
   String _requestId() {
     return _pendingRequestId ??=
         '${DateTime.now().microsecondsSinceEpoch}-'
@@ -191,6 +193,7 @@ class _PosScreenState extends State<PosScreen> {
           'الدفع المختلط: أدخل المبلغ النقدي أقل من الإجمالي',
           isError: true,
         );
+        _amountFocusNode.requestFocus();
         return;
       }
       cashCents = cart.amountPaidCents;
@@ -204,12 +207,9 @@ class _PosScreenState extends State<PosScreen> {
       cardCents = 0;
     }
 
-    // Cash sales require an open shift (enforced server-side too).
     int? shiftId;
     try {
-      final section = context.read<SaasOpsCubit>().state.section(
-        'currentShift',
-      );
+      final section = context.read<SaasOpsCubit>().state.section('currentShift');
       if (section is Map && section['id'] != null) {
         shiftId = int.tryParse('${section['id']}');
       }
@@ -219,12 +219,12 @@ class _PosScreenState extends State<PosScreen> {
       return;
     }
 
-    // Snapshot everything the receipt needs before the cart is cleared.
     final snapshot = method == 'card'
         ? cart.copyWith(amountPaidCents: totalCents)
         : (method == 'mixed'
-              ? cart.copyWith(amountPaidCents: totalCents)
-              : cart);
+            ? cart.copyWith(amountPaidCents: cart.amountPaidCents)
+            : cart);
+    _pendingRequestId = null;
     final request = CreateSaleRequest(
       items: cart.items
           .map((i) => CreateSaleItemRequest(drugId: i.drugId, qty: i.qty))
@@ -291,6 +291,8 @@ class _PosScreenState extends State<PosScreen> {
       SnackBar(
         content: Text(message),
         backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DesignTokens.radiusMd)),
       ),
     );
   }
@@ -347,7 +349,7 @@ class _PosScreenState extends State<PosScreen> {
             children: [
               _ShiftBanner(onOpenCashbox: widget.onOpenCashbox),
               search,
-              const SizedBox(height: 8),
+              SizedBox(height: DesignTokens.space2),
               Expanded(
                 child: _CartSection(
                   selectedIndex: _selectedCartIndex,
@@ -357,7 +359,7 @@ class _PosScreenState extends State<PosScreen> {
             ],
           ),
         ),
-        const VerticalDivider(width: 1),
+        VerticalDivider(width: 1, thickness: 1, color: Theme.of(context).dividerColor),
         Expanded(flex: 2, child: SingleChildScrollView(child: totals)),
       ],
     );
@@ -395,10 +397,9 @@ class _SearchSectionState extends State<_SearchSection> {
   }
 
   void _onSearchChanged() {
-    // Rebuild so the clear button / empty hint track the text.
     if (mounted) setState(() {});
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
+    _debounce = Timer(const Duration(milliseconds: 300), () {
       final query = _searchController.text.trim();
       if (query.isNotEmpty) {
         unawaited(_searchDrugs(query));
@@ -416,16 +417,13 @@ class _SearchSectionState extends State<_SearchSection> {
     _cancelToken = token;
     await context.read<DrugsCubit>().search(query, cancelToken: token);
     if (!mounted || generation != _generation) return;
-    // Results render straight from DrugsCubit state in build().
   }
 
   Future<void> _addToCart(Drug drug) async {
     if (_addingDrugId != null) return;
     setState(() => _addingDrugId = drug.id);
     try {
-      final batch = await context.read<StockBatchesCubit>().fefoFirstBatch(
-        drug.id,
-      );
+      final batch = await context.read<StockBatchesCubit>().fefoFirstBatch(drug.id);
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       if (batch == null) {
@@ -473,55 +471,60 @@ class _SearchSectionState extends State<_SearchSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+
     return Card(
-      margin: const EdgeInsets.all(12),
+      margin: EdgeInsets.all(DesignTokens.screenPadding),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              l10n.searchOrBarcode,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                Icon(LucideIcons.search, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                SizedBox(width: DesignTokens.space2),
+                Text(
+                  l10n.searchOrBarcode,
+                  style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: DesignTokens.space3),
             TextField(
               controller: _searchController,
               focusNode: widget.focusNode,
               autofocus: true,
               decoration: InputDecoration(
                 hintText: l10n.searchHint,
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
+                prefixIcon: Icon(LucideIcons.search, size: DesignTokens.iconMd),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: Icon(LucideIcons.x, size: DesignTokens.iconSm),
                         onPressed: () => _searchController.clear(),
                       )
                     : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+                ),
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _submitSearch(),
             ),
             BlocBuilder<DrugsCubit, DrugsState>(
               builder: (context, state) {
-                if (state.status == ListStatus.loading &&
-                    _searchController.text.isNotEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Center(child: CircularProgressIndicator()),
+                if (state.status == ListStatus.loading && _searchController.text.isNotEmpty) {
+                  return Padding(
+                    padding: EdgeInsets.all(DesignTokens.cardPadding),
+                    child: LoadingState(message: 'جاري البحث...'),
                   );
                 }
-                if (state.status == ListStatus.error &&
-                    _searchController.text.isNotEmpty) {
+                if (state.status == ListStatus.error && _searchController.text.isNotEmpty) {
                   return Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      state.error ?? '',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                    padding: EdgeInsets.all(DesignTokens.cardPadding),
+                    child: ErrorState.generic(
+                      message: state.error ?? '',
+                      onRetry: () => _searchDrugs(_searchController.text.trim()),
                     ),
                   );
                 }
@@ -529,57 +532,245 @@ class _SearchSectionState extends State<_SearchSection> {
                     state.status == ListStatus.loaded &&
                     state.items.isEmpty) {
                   return Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      l10n.noResultsFound,
-                      style: const TextStyle(color: Colors.grey),
+                    padding: EdgeInsets.all(DesignTokens.cardPadding),
+                    child: EmptyState.noSearchResults(
+                      query: _searchController.text,
+                      onAction: () => _searchController.clear(),
                     ),
                   );
                 }
                 if (state.items.isEmpty || _searchController.text.isEmpty) {
                   return const SizedBox.shrink();
                 }
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 220),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: state.items.length,
-                    itemBuilder: (_, i) {
-                      final drug = state.items[i];
-                      final adding = _addingDrugId == drug.id;
-                      return ListTile(
-                        title: Text(
-                          drug.nameAr,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          [
-                            if (drug.nameEn != null) drug.nameEn!,
-                            if (drug.barcodes.isNotEmpty)
-                              drug.barcodes.join(', '),
-                          ].join(' · '),
-                        ),
-                        trailing: adding
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(
-                                formatCents(drug.priceCents),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                        onTap: adding ? null : () => _addToCart(drug),
-                      );
-                    },
-                  ),
+                return _DrugSearchResults(
+                  drugs: state.items,
+                  addingDrugId: _addingDrugId,
+                  onAddToCart: _addToCart,
                 );
               },
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DrugSearchResults extends StatelessWidget {
+  final List<Drug> drugs;
+  final int? addingDrugId;
+  final Future<void> Function(Drug) onAddToCart;
+
+  const _DrugSearchResults({
+    required this.drugs,
+    this.addingDrugId,
+    required this.onAddToCart,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: 300),
+      child: ListView.separated(
+        shrinkWrap: true,
+        padding: EdgeInsets.only(top: DesignTokens.space2),
+        itemCount: drugs.length,
+        separatorBuilder: (_, __) => Divider(height: 1, color: Theme.of(context).dividerColor),
+        itemBuilder: (_, i) {
+          final drug = drugs[i];
+          final adding = addingDrugId == drug.id;
+
+          // Determine stock status
+          final availableQty = drug.availableQty ?? 0;
+          final isOutOfStock = availableQty <= 0;
+          final isLowStock = availableQty > 0 && availableQty <= 10;
+
+          return _DrugSearchResultTile(
+            drug: drug,
+            adding: adding,
+            isOutOfStock: isOutOfStock,
+            isLowStock: isLowStock,
+            availableQty: availableQty,
+            onTap: adding ? null : () => onAddToCart(drug),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DrugSearchResultTile extends StatelessWidget {
+  final Drug drug;
+  final bool adding;
+  final bool isOutOfStock;
+  final bool isLowStock;
+  final int availableQty;
+  final VoidCallback? onTap;
+
+  const _DrugSearchResultTile({
+    required this.drug,
+    required this.adding,
+    required this.isOutOfStock,
+    required this.isLowStock,
+    required this.availableQty,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Color statusColor;
+    IconData statusIcon;
+    String statusLabel;
+
+    if (isOutOfStock) {
+      statusColor = AppColors.errorCoral;
+      statusIcon = LucideIcons.xCircle;
+      statusLabel = 'نفد المخزون';
+    } else if (isLowStock) {
+      statusColor = AppColors.warningAmber;
+      statusIcon = LucideIcons.alertTriangle;
+      statusLabel = 'مخزون منخفض ($availableQty)';
+    } else {
+      statusColor = AppColors.successGreen;
+      statusIcon = LucideIcons.checkCircle2;
+      statusLabel = 'متاح ($availableQty)';
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: DesignTokens.space2, horizontal: DesignTokens.space1),
+        child: Row(
+          children: [
+            // Drug icon with category color
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.electricTeal.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              ),
+              child: Icon(LucideIcons.pill, size: DesignTokens.iconLg, color: AppColors.electricTeal),
+            ),
+            SizedBox(width: DesignTokens.space3),
+            // Drug info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          drug.nameAr,
+                          style: TextStyle(
+                            fontWeight: DesignTokens.weightBold,
+                            fontSize: 15,
+                            color: isOutOfStock
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : null,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // Stock status chip
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: DesignTokens.space2,
+                          vertical: DesignTokens.space1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
+                          border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(statusIcon, size: 12, color: statusColor),
+                            SizedBox(width: DesignTokens.space1),
+                            Text(
+                              statusLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: DesignTokens.weightSemiBold,
+                                color: statusColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: DesignTokens.space1),
+                  if (drug.nameEn != null && drug.nameEn!.isNotEmpty)
+                    Text(
+                      drug.nameEn!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (drug.barcodes.isNotEmpty) ...[
+                    SizedBox(height: DesignTokens.space1),
+                    Row(
+                      children: [
+                        Icon(LucideIcons.barcode, size: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        SizedBox(width: DesignTokens.space1),
+                        Expanded(
+                          child: Text(
+                            drug.barcodes.join(' · '),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontFamily: DesignTokens.fontFamilyMono,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: DesignTokens.space1),
+                  Row(
+                    children: [
+                      Text(
+                        formatCents(drug.priceCents),
+                        style: TextStyle(
+                          fontWeight: DesignTokens.weightExtraBold,
+                          fontSize: 16,
+                          fontFamily: DesignTokens.fontFamilyMono,
+                          color: AppColors.electricTeal,
+                        ),
+                      ),
+                      SizedBox(width: DesignTokens.space3),
+                      if (drug.company != null)
+                        Text(
+                          drug.company!,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Add button / loading
+            if (adding)
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(AppColors.electricTeal)),
+              )
+            else if (isOutOfStock)
+              Icon(LucideIcons.lock, size: DesignTokens.iconLg, color: Theme.of(context).colorScheme.onSurfaceVariant)
+            else
+              Icon(LucideIcons.plusCircle, size: DesignTokens.iconXl, color: AppColors.electricTeal),
           ],
         ),
       ),
@@ -596,59 +787,73 @@ class _CartSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+
     return BlocBuilder<CartCubit, CartState>(
       buildWhen: (previous, current) => previous.items != current.items,
       builder: (context, cart) {
         return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12),
+          margin: EdgeInsets.symmetric(horizontal: DesignTokens.screenPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  l10n.cartTitle,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                padding: EdgeInsets.all(DesignTokens.cardPadding),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.shoppingBag, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                    SizedBox(width: DesignTokens.space2),
+                    Text(
+                      l10n.cartTitle,
+                      style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16),
+                    ),
+                    const Spacer(),
+                    if (cart.items.isNotEmpty)
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+                        decoration: BoxDecoration(
+                          color: AppColors.electricTeal.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
+                        ),
+                        child: Text(
+                          '${cart.items.length} ${cart.items.length == 1 ? 'صنف' : 'أصناف'}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: DesignTokens.weightSemiBold,
+                            color: AppColors.electricTeal,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               if (cart.items.isEmpty)
                 Expanded(
-                  child: Center(
-                    child: Text(
-                      l10n.cartEmpty,
-                      style: const TextStyle(color: Colors.grey),
-                    ),
+                  child: EmptyState(
+                    icon: LucideIcons.shoppingBag,
+                    title: 'السلة فارغة',
+                    message: 'ابحث عن المنتجات وأضفها للسلة لبدء البيع',
+                    iconSize: 48,
                   ),
                 )
               else
                 Expanded(
                   child: ListView.builder(
+                    padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2),
                     itemCount: cart.items.length,
-                    itemBuilder: (_, i) => InkWell(
-                      onTap: () => onSelect(i),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: i == selectedIndex
-                              ? Theme.of(context).colorScheme.primaryContainer
-                              : null,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: _CartItemTile(
-                          key: ValueKey(
-                            '${cart.items[i].drugId}-${cart.items[i].batchId}',
-                          ),
-                          item: cart.items[i],
-                          onQtyChanged: (qty) =>
-                              context.read<CartCubit>().updateQuantity(
-                                cart.items[i].drugId,
-                                cart.items[i].batchId,
-                                qty,
-                              ),
-                          onRemove: () => context.read<CartCubit>().removeItem(
-                            cart.items[i].drugId,
-                            cart.items[i].batchId,
-                          ),
-                        ),
+                    itemBuilder: (_, i) => _AnimatedCartItem(
+                      key: ValueKey('${cart.items[i].drugId}-${cart.items[i].batchId}'),
+                      index: i,
+                      item: cart.items[i],
+                      isSelected: i == selectedIndex,
+                      onSelect: () => onSelect(i),
+                      onQtyChanged: (qty) => context.read<CartCubit>().updateQuantity(
+                        cart.items[i].drugId,
+                        cart.items[i].batchId,
+                        qty,
+                      ),
+                      onRemove: () => context.read<CartCubit>().removeItem(
+                        cart.items[i].drugId,
+                        cart.items[i].batchId,
                       ),
                     ),
                   ),
@@ -661,14 +866,93 @@ class _CartSection extends StatelessWidget {
   }
 }
 
+class _AnimatedCartItem extends StatefulWidget {
+  final int index;
+  final CartItem item;
+  final bool isSelected;
+  final VoidCallback onSelect;
+  final ValueChanged<int> onQtyChanged;
+  final VoidCallback onRemove;
+
+  const _AnimatedCartItem({
+    super.key,
+    required this.index,
+    required this.item,
+    required this.isSelected,
+    required this.onSelect,
+    required this.onQtyChanged,
+    required this.onRemove,
+  });
+
+  @override
+  State<_AnimatedCartItem> createState() => _AnimatedCartItemState();
+}
+
+class _AnimatedCartItemState extends State<_AnimatedCartItem>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+    _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedCartItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.item.qty != oldWidget.item.qty) {
+      // Do not restart animation on quantity edits; only on add/remove.
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: FadeTransition(
+        opacity: _fadeAnimation,
+        child: _CartItemTile(
+          item: widget.item,
+          isSelected: widget.isSelected,
+          onSelect: widget.onSelect,
+          onQtyChanged: widget.onQtyChanged,
+          onRemove: widget.onRemove,
+        ),
+      ),
+    );
+  }
+}
+
 class _CartItemTile extends StatefulWidget {
   final CartItem item;
+  final bool isSelected;
+  final VoidCallback onSelect;
   final ValueChanged<int> onQtyChanged;
   final VoidCallback onRemove;
 
   const _CartItemTile({
-    super.key,
     required this.item,
+    required this.isSelected,
+    required this.onSelect,
     required this.onQtyChanged,
     required this.onRemove,
   });
@@ -704,46 +988,182 @@ class _CartItemTileState extends State<_CartItemTile> {
     super.dispose();
   }
 
+  void _incrementQty() {
+    widget.onQtyChanged(widget.item.qty + 1);
+  }
+
+  void _decrementQty() {
+    if (widget.item.qty > 1) {
+      widget.onQtyChanged(widget.item.qty - 1);
+    } else {
+      widget.onRemove();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(
-        widget.item.drugNameAr,
-        style: const TextStyle(fontWeight: FontWeight.bold),
+    final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      margin: EdgeInsets.only(bottom: DesignTokens.space2),
+      decoration: BoxDecoration(
+        color: widget.isSelected
+            ? AppColors.electricTeal.withValues(alpha: 0.08)
+            : (isDark ? AppColors.darkCard : AppColors.pureWhite),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        border: Border.all(
+          color: widget.isSelected
+              ? AppColors.electricTeal
+              : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+          width: widget.isSelected ? 2 : 1,
+        ),
       ),
-      subtitle: Text(
-        '${widget.item.qty} × ${formatCents(widget.item.unitPriceCents)} = '
-        '${formatCents(widget.item.lineTotal)}'
-        '${widget.item.batchExpiry.isEmpty ? '' : ' · ${widget.item.batchExpiry}'}',
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 70,
-            child: TextField(
-              controller: _qtyController,
-              focusNode: _qtyFocusNode,
-              decoration: const InputDecoration(
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
+      child: InkWell(
+        onTap: widget.onSelect,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        child: Padding(
+          padding: EdgeInsets.all(DesignTokens.space3),
+          child: Row(
+            children: [
+              // Selection indicator
+              if (widget.isSelected)
+                Icon(LucideIcons.checkCircle2, size: DesignTokens.iconMd, color: AppColors.electricTeal)
+              else
+                SizedBox(width: DesignTokens.iconMd),
+              SizedBox(width: DesignTokens.space2),
+              // Drug info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.item.drugNameAr,
+                      style: TextStyle(
+                        fontWeight: DesignTokens.weightBold,
+                        fontSize: 14,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: DesignTokens.space1),
+                    Row(
+                      children: [
+                        Text(
+                          '${widget.item.qty} × ${formatCents(widget.item.unitPriceCents)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontFamily: DesignTokens.fontFamilyMono,
+                          ),
+                        ),
+                        SizedBox(width: DesignTokens.space3),
+                        Text(
+                          '= ${formatCents(widget.item.lineTotal)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: DesignTokens.weightSemiBold,
+                            color: AppColors.electricTeal,
+                            fontFamily: DesignTokens.fontFamilyMono,
+                          ),
+                        ),
+                        if (widget.item.batchExpiry.isNotEmpty) ...[
+                          SizedBox(width: DesignTokens.space3),
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+                            decoration: BoxDecoration(
+                              color: AppColors.warningAmber.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(LucideIcons.calendar, size: 10, color: AppColors.warningAmber),
+                                SizedBox(width: DesignTokens.space1),
+                                Text(
+                                  widget.item.batchExpiry,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: DesignTokens.weightMedium,
+                                    color: AppColors.warningAmber,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              onChanged: (v) {
-                final qty = int.tryParse(v);
-                if (qty != null) widget.onQtyChanged(qty);
-              },
-            ),
+              // Quantity stepper
+              Container(
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkSurface : AppColors.cloudWhite,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                  border: Border.all(color: Theme.of(context).dividerColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(LucideIcons.minus, size: DesignTokens.iconSm),
+                      onPressed: _decrementQty,
+                      tooltip: l10n.decrease,
+                      padding: EdgeInsets.all(DesignTokens.space1),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    ),
+                    SizedBox(
+                      width: 50,
+                      child: TextField(
+                        controller: _qtyController,
+                        focusNode: _qtyFocusNode,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: DesignTokens.space1),
+                        ),
+                        style: TextStyle(
+                          fontWeight: DesignTokens.weightBold,
+                          fontSize: 14,
+                          fontFamily: DesignTokens.fontFamilyMono,
+                        ),
+                        onChanged: (v) {
+                          final qty = int.tryParse(v);
+                          if (qty != null && qty > 0) widget.onQtyChanged(qty);
+                        },
+                        onSubmitted: (_) => _qtyFocusNode.unfocus(),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.plus, size: DesignTokens.iconSm),
+                      onPressed: _incrementQty,
+                      tooltip: l10n.increase,
+                      padding: EdgeInsets.all(DesignTokens.space1),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: DesignTokens.space2),
+              // Remove button
+              IconButton(
+                icon: Icon(LucideIcons.trash2, size: DesignTokens.iconMd, color: AppColors.errorCoral),
+                onPressed: widget.onRemove,
+                tooltip: l10n.delete,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.errorCoral.withValues(alpha: 0.1),
+                  foregroundColor: AppColors.errorCoral,
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.remove_circle, color: Colors.red),
-            onPressed: widget.onRemove,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -777,132 +1197,181 @@ class _TotalsSection extends StatelessWidget {
     };
   }
 
+  bool _isMixedPaymentValid(CartState cart) {
+    if (cart.paymentMethod != 'mixed') return true;
+    return cart.amountPaidCents > 0 && cart.amountPaidCents < cart.total;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+
     return BlocBuilder<CartCubit, CartState>(
       builder: (context, cart) {
+        final isMixedValid = _isMixedPaymentValid(cart);
+        final canPay = _canPayFor(cart);
+
         return Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(DesignTokens.screenPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                l10n.totals,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              // Totals Card
+              Card(
+                child: Padding(
+                  padding: EdgeInsets.all(DesignTokens.cardPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.totals,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: DesignTokens.weightBold,
+                        ),
+                      ),
+                      SizedBox(height: DesignTokens.space3),
+                      _MoneyRow(l10n.subtotal, formatCents(cart.subtotal)),
+                      _MoneyRow(
+                        l10n.discountLabel,
+                        '-${formatCents(cart.effectiveDiscount)}',
+                        color: AppColors.errorCoral,
+                      ),
+                      Divider(height: DesignTokens.space4, thickness: 1),
+                      _MoneyRow(
+                        l10n.totalLabel,
+                        formatCents(cart.total),
+                        isTotal: true,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              _MoneyRow(l10n.subtotal, formatCents(cart.subtotal)),
-              _MoneyRow(
-                l10n.discountLabel,
-                '-${formatCents(cart.effectiveDiscount)}',
-                color: Colors.red,
-              ),
-              const Divider(),
-              _MoneyRow(
-                l10n.totalLabel,
-                formatCents(cart.total),
-                isTotal: true,
-              ),
-              const SizedBox(height: 16),
+              SizedBox(height: DesignTokens.space4),
+
+              // Discount
               Text(
                 l10n.generalDiscount,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 14),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: DesignTokens.space2),
               TextField(
                 controller: discountController,
                 decoration: InputDecoration(
                   labelText: l10n.discountLabel,
-                  prefixIcon: const Icon(Icons.percent),
-                  border: const OutlineInputBorder(),
+                  prefixIcon: Icon(LucideIcons.percent, size: DesignTokens.iconMd),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(DesignTokens.inputRadius)),
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
                 onChanged: onSetGlobalDiscount,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: DesignTokens.space4),
+
+              // Payment Method
               Text(
-                l10n.cash,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                l10n.paymentMethod,
+                style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 14),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: DesignTokens.space2),
               SegmentedButton<String>(
                 segments: [
                   ButtonSegment(
                     value: 'cash',
                     label: Text(l10n.cash),
-                    icon: const Icon(Icons.money_outlined),
+                    icon: Icon(LucideIcons.coins, size: DesignTokens.iconSm),
                   ),
                   ButtonSegment(
                     value: 'card',
                     label: Text(l10n.cardPayment),
-                    icon: const Icon(Icons.credit_card_outlined),
+                    icon: Icon(LucideIcons.creditCard, size: DesignTokens.iconSm),
                   ),
                   ButtonSegment(
                     value: 'mixed',
                     label: Text(l10n.mixedPayment),
-                    icon: const Icon(Icons.payments_outlined),
+                    icon: Icon(LucideIcons.wallet, size: DesignTokens.iconSm),
                   ),
                 ],
                 selected: {cart.paymentMethod},
                 onSelectionChanged: (s) =>
                     context.read<CartCubit>().setPaymentMethod(s.first),
-              ),
-              const SizedBox(height: 12),
-              if (cart.paymentMethod != 'card') ...[
-                TextField(
-                  controller: amountPaidController,
-                  focusNode: amountFocusNode,
-                  decoration: InputDecoration(
-                    labelText: cart.paymentMethod == 'mixed'
-                        ? 'المبلغ النقدي (والباقي بطاقة)'
-                        : l10n.amountPaidLabel,
-                    prefixIcon: const Icon(Icons.payments),
-                    border: const OutlineInputBorder(),
+                style: ButtonStyle(
+                  padding: WidgetStateProperty.all(
+                    EdgeInsets.symmetric(horizontal: DesignTokens.space3, vertical: DesignTokens.space2),
                   ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: onSetAmountPaid,
-                ),
-                const SizedBox(height: 8),
-                if (cart.paymentMethod == 'mixed')
-                  _MoneyRow(
-                    l10n.cardPayment,
-                    formatCents(cart.total - cart.amountPaidCents),
-                  )
-                else
-                  _MoneyRow(
-                    l10n.changeLabel,
-                    formatCents(cart.change),
-                    color: cart.change < 0 ? Colors.red : Colors.green,
-                  ),
-              ] else
-                _MoneyRow(l10n.cardPayment, formatCents(cart.total)),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton.icon(
-                  onPressed: _canPayFor(cart) ? onPay : null,
-                  icon: const Icon(Icons.print),
-                  label: Text(l10n.payAndPrint),
                 ),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                height: 40,
-                child: OutlinedButton.icon(
-                  onPressed: cart.items.isEmpty ? null : onClear,
-                  icon: const Icon(Icons.clear_all),
-                  label: Text(l10n.clearCart),
+              SizedBox(height: DesignTokens.space3),
+
+              // Amount Paid / Change
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: cart.paymentMethod != 'card'
+                    ? Column(
+                        key: ValueKey('cash_${cart.paymentMethod}'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            controller: amountPaidController,
+                            focusNode: amountFocusNode,
+                            decoration: InputDecoration(
+                              labelText: cart.paymentMethod == 'mixed'
+                                  ? 'المبلغ النقدي (والباقي بطاقة)'
+                                  : l10n.amountPaidLabel,
+                              prefixIcon: Icon(LucideIcons.dollarSign, size: DesignTokens.iconMd),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+                              ),
+                              errorText: cart.paymentMethod == 'mixed' && !isMixedValid
+                                  ? 'يجب أن يكون المبلغ النقدي أكبر من صفر وأقل من الإجمالي'
+                                  : null,
+                            ),
+                            keyboardType: TextInputType.numberWithOptions(decimal: true),
+                            onChanged: onSetAmountPaid,
+                          ),
+                          SizedBox(height: DesignTokens.space2),
+                          if (cart.paymentMethod == 'mixed')
+                            _MoneyRow(
+                              l10n.cardPayment,
+                              formatCents(cart.total - cart.amountPaidCents),
+                              color: isMixedValid ? null : AppColors.errorCoral,
+                            )
+                          else
+                            _MoneyRow(
+                              l10n.changeLabel,
+                              formatCents(cart.change),
+                              color: cart.change < 0 ? AppColors.errorCoral : AppColors.successGreen,
+                            ),
+                        ],
+                      )
+                    : _MoneyRow(
+                        key: const ValueKey('card'),
+                        l10n.cardPayment,
+                        formatCents(cart.total),
+                        color: AppColors.electricTeal,
+                      ),
+              ),
+              SizedBox(height: DesignTokens.space4),
+
+              // Pay Button
+              FilledButton.icon(
+                onPressed: canPay ? onPay : null,
+                icon: Icon(LucideIcons.printer, size: DesignTokens.iconMd),
+                label: Text(l10n.payAndPrint),
+                style: FilledButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: DesignTokens.space3),
+                  textStyle: TextStyle(fontSize: 16, fontWeight: DesignTokens.weightSemiBold),
+                ),
+              ),
+              SizedBox(height: DesignTokens.space2),
+
+              // Clear Cart Button
+              OutlinedButton.icon(
+                onPressed: cart.items.isEmpty ? null : onClear,
+                icon: Icon(LucideIcons.rotateCcw, size: DesignTokens.iconMd),
+                label: Text(l10n.clearCart),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: DesignTokens.space2),
                 ),
               ),
             ],
@@ -919,28 +1388,29 @@ class _MoneyRow extends StatelessWidget {
   final bool isTotal;
   final Color? color;
 
-  const _MoneyRow(this.label, this.value, {this.isTotal = false, this.color});
+  const _MoneyRow(this.label, this.value, {super.key, this.isTotal = false, this.color});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: EdgeInsets.symmetric(vertical: DesignTokens.space1),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
             style: TextStyle(
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+              fontWeight: isTotal ? DesignTokens.weightBold : DesignTokens.weightMedium,
               fontSize: isTotal ? 16 : 14,
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: isTotal ? 16 : 14,
+              fontWeight: DesignTokens.weightExtraBold,
+              fontSize: isTotal ? 18 : 14,
               color: color,
+              fontFamily: isTotal ? DesignTokens.fontFamilyMono : null,
             ),
           ),
         ],
@@ -958,54 +1428,113 @@ class _ShiftBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+
     return BlocBuilder<ShiftCubit, ShiftState>(
       buildWhen: (p, c) => p.currentShift != c.currentShift,
       builder: (context, state) {
-        final shift = state.currentShift ?? {};
-        final hasShift = shift['id'] != null;
-        final summary = shift['summary'] is Map
-            ? (shift['summary'] as Map).cast<String, dynamic>()
-            : const <String, dynamic>{};
-        final cashier = shift['user'] is Map
-            ? '${(shift['user'] as Map)['name'] ?? ''}'
-            : '';
+        final currentShift = state.currentShift;
+        final isShiftOpen = currentShift != null;
+        final shiftStartTime = currentShift?['opened_at'] as String?;
+
+        if (!isShiftOpen) {
+          return Container(
+            width: double.infinity,
+            margin: EdgeInsets.symmetric(horizontal: DesignTokens.screenPadding, vertical: DesignTokens.space2),
+            padding: EdgeInsets.all(DesignTokens.space3),
+            decoration: BoxDecoration(
+              color: AppColors.errorCoral.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              border: Border.all(color: AppColors.errorCoral.withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              children: [
+                Icon(LucideIcons.lock, size: DesignTokens.iconMd, color: AppColors.errorCoral),
+                SizedBox(width: DesignTokens.space2),
+                Expanded(
+                  child: Text(
+                    'لا يوجد شفت مفتوح — لا يمكن إتمام مبيعات نقدية',
+                    style: TextStyle(
+                      color: AppColors.errorCoral,
+                      fontWeight: DesignTokens.weightSemiBold,
+                    ),
+                  ),
+                ),
+                if (onOpenCashbox != null)
+                  TextButton(
+                    onPressed: onOpenCashbox,
+                    child: Text(l10n.openCashbox),
+                  ),
+              ],
+            ),
+          );
+        }
+
         return Container(
-          margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          width: double.infinity,
+          margin: EdgeInsets.symmetric(horizontal: DesignTokens.screenPadding, vertical: DesignTokens.space2),
+          padding: EdgeInsets.all(DesignTokens.space3),
           decoration: BoxDecoration(
-            color: hasShift ? Colors.green.shade100 : Colors.red.shade100,
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.successGreen.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            border: Border.all(color: AppColors.successGreen.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [
-              Icon(
-                hasShift ? Icons.lock_open : Icons.lock_outline,
-                size: 18,
-                color: hasShift ? Colors.green : Colors.red,
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppColors.successGreen,
+                  shape: BoxShape.circle,
+                ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: DesignTokens.space2),
               Expanded(
-                child: Text(
-                  hasShift
-                      ? 'وردية مفتوحة #${shift['id']} $cashier — المتوقع بالدرج: ${formatCents(((summary['expected_cash'] ?? 0) as num).round())}'
-                      : l10n.noOpenShift,
-                  style: const TextStyle(fontSize: 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${l10n.shiftOpen} — ${_formatDisplayTime(shiftStartTime ?? '')}',
+                      style: TextStyle(
+                        color: AppColors.successGreen,
+                        fontWeight: DesignTokens.weightSemiBold,
+                      ),
+                    ),
+                    if (shiftStartTime != null)
+                      Text(
+                        '${l10n.since} ${_formatDisplayTime(shiftStartTime)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.successGreen.withValues(alpha: 0.7),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              TextButton.icon(
-                onPressed: hasShift
-                    ? () => context.read<ShiftCubit>().loadCurrentShift()
-                    : onOpenCashbox,
-                icon: Icon(
-                  hasShift ? Icons.refresh : Icons.lock_open,
-                  size: 16,
+              if (onOpenCashbox != null)
+                TextButton(
+                  onPressed: onOpenCashbox,
+                  child: Text(l10n.openCashbox),
                 ),
-                label: Text(hasShift ? 'تحديث' : l10n.openShift),
-              ),
             ],
           ),
         );
       },
     );
+  }
+
+  String _formatDisplayTime(String iso) {
+    if (iso.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(iso);
+      final hour = dt.hour;
+      final minute = dt.minute.toString().padLeft(2, '0');
+      final period = hour >= 12 ? 'م' : 'ص';
+      final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+      return '$displayHour:$minute $period';
+    } catch (_) {
+      return '';
+    }
   }
 }

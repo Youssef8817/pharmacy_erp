@@ -82,6 +82,8 @@ class Sale {
   final List<SaleItem> items;
   final String? createdAt;
   final String? updatedAt;
+  final String? cashierName;
+  final int? itemsCount;
 
   const Sale({
     required this.id,
@@ -100,6 +102,8 @@ class Sale {
     this.items = const [],
     this.createdAt,
     this.updatedAt,
+    this.cashierName,
+    this.itemsCount,
   });
 
   double get grossProfit => total - cogs;
@@ -125,6 +129,8 @@ class Sale {
       items: asList(json['items'], SaleItem.fromJson),
       createdAt: asString(json['created_at']),
       updatedAt: asString(json['updated_at']),
+      cashierName: asString(json['cashier_name']),
+      itemsCount: asInt(json['items_count']) ?? asList(json['items'], SaleItem.fromJson).length,
     );
   }
 
@@ -145,6 +151,8 @@ class Sale {
     'items': items.map((e) => e.toJson()).toList(),
     'created_at': createdAt,
     'updated_at': updatedAt,
+    'cashier_name': cashierName,
+    'items_count': itemsCount,
   };
 
   @override
@@ -160,7 +168,9 @@ class Sale {
           discount == other.discount &&
           const ListEquality<SaleItem>().equals(items, other.items) &&
           createdAt == other.createdAt &&
-          updatedAt == other.updatedAt;
+          updatedAt == other.updatedAt &&
+          cashierName == other.cashierName &&
+          itemsCount == other.itemsCount;
 
   @override
   int get hashCode => Object.hash(
@@ -173,6 +183,8 @@ class Sale {
     Object.hashAll(items),
     createdAt,
     updatedAt,
+    cashierName,
+    itemsCount,
   );
 
   @override

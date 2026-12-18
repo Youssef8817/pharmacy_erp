@@ -43,6 +43,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navInsights => 'Insights';
 
   @override
+  String get navDashboard => 'Dashboard';
+
+  @override
+  String get navPharmacies => 'Pharmacies';
+
+  @override
+  String get navProducts => 'Products';
+
+  @override
+  String get navPurchases => 'Purchases';
+
+  @override
+  String get navSuppliers => 'Suppliers';
+
+  @override
+  String get navReturns => 'Returns';
+
+  @override
+  String get navStocktaking => 'Stocktaking';
+
+  @override
+  String get navCashbox => 'Cashbox & Shifts';
+
+  @override
+  String get navFinancials => 'Financials';
+
+  @override
+  String get navUsers => 'Users';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
   String get searchOrBarcode => 'Search / Barcode';
 
   @override
@@ -64,19 +97,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totals => 'Totals';
 
   @override
-  String get subtotal => 'Subtotal:';
+  String get subtotal => 'Subtotal';
 
   @override
-  String get discountLabel => 'Discount:';
+  String get discountLabel => 'Discount';
 
   @override
-  String get totalLabel => 'Total:';
+  String get totalLabel => 'Total';
 
   @override
   String get amountPaidLabel => 'Amount paid';
 
   @override
-  String get changeLabel => 'Change:';
+  String get changeLabel => 'Change';
 
   @override
   String get generalDiscount => 'General discount';
@@ -89,6 +122,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cash => 'Cash';
+
+  @override
+  String get cardPayment => 'Card';
+
+  @override
+  String get mixedPayment => 'Mixed';
+
+  @override
+  String get paymentMethod => 'Payment Method';
 
   @override
   String get saleCompleted => 'Sale completed successfully';
@@ -374,49 +416,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get operationFailedPrefix => 'Operation failed';
 
   @override
-  String get navDashboard => 'Dashboard';
+  String get myPharmacy => 'My Pharmacy';
 
   @override
-  String get navPharmacies => 'Pharmacies';
+  String get shiftOpen => 'Shift Open';
 
   @override
-  String get navProducts => 'Products';
+  String get shiftClosed => 'Shift Closed';
 
   @override
-  String get navPurchases => 'Purchases';
+  String get since => 'Since';
 
   @override
-  String get navSuppliers => 'Suppliers';
+  String get lightMode => 'Light Mode';
 
   @override
-  String get navReturns => 'Returns';
+  String get darkMode => 'Dark Mode';
 
   @override
-  String get navStocktaking => 'Stocktaking';
+  String get changeLanguage => 'Change Language';
 
   @override
-  String get navCashbox => 'Cashbox & Shifts';
+  String get globalSearchHint => 'Search system... (F2)';
 
   @override
-  String get navFinancials => 'Financials';
-
-  @override
-  String get navUsersSettings => 'Users & Settings';
-
-  @override
-  String get cardPayment => 'Card';
-
-  @override
-  String get mixedPayment => 'Mixed';
-
-  @override
-  String get noOpenShift => 'No open shift — open a shift before cash sales';
-
-  @override
-  String get openShift => 'Open shift';
-
-  @override
-  String get activePharmacy => 'Active pharmacy';
+  String get notifications => 'Notifications';
 
   @override
   String get showPassword => 'Show password';
@@ -447,4 +471,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordMismatch => 'Passwords do not match';
+
+  @override
+  String get welcomeTitle => 'Welcome to Pharmacy Management System';
+
+  @override
+  String get welcomeSubtitle =>
+      'Everything you need to manage your pharmacy smartly and efficiently';
+
+  @override
+  String get refreshTooltip => 'Refresh';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get noOpenShift => 'No open shift';
+
+  @override
+  String get openCashbox => 'Open cashbox';
+
+  @override
+  String get type => 'Type';
+
+  @override
+  String get decrease => 'Decrease';
+
+  @override
+  String get increase => 'Increase';
+
+  @override
+  String get resetLinkSent => 'Reset link sent';
+
+  @override
+  String get resetFailed => 'Reset failed';
+
+  @override
+  String get adjustmentBelowZero =>
+      'Adjustment would deplete stock below current quantity';
+
+  @override
+  String get alerts => 'Alerts';
 }

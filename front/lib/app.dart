@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:front/core/di/service_locator.dart';
 import 'package:front/core/theme/app_colors.dart';
 import 'package:front/core/theme/app_theme.dart';
+import 'package:front/core/theme/design_tokens.dart';
 import 'package:front/core/widgets/pharma_logo.dart';
 import 'package:front/features/auth/cubit/auth_cubit.dart';
 import 'package:front/features/auth/cubit/auth_state.dart';
@@ -76,6 +77,14 @@ class _AuthRefreshListenable extends ChangeNotifier {
   }
 }
 
+bool _isOwner(AuthState state) =>
+    state is AuthAuthenticated && state.user.role == 'owner';
+
+bool _isProtectedRoute(String location) {
+  final protectedRoutes = ['/users', '/settings', '/pharmacies'];
+  return protectedRoutes.any((r) => location.startsWith(r));
+}
+
 GoRouter createAppRouter(AuthCubit authCubit) {
   return GoRouter(
     initialLocation: '/login',
@@ -89,6 +98,13 @@ GoRouter createAppRouter(AuthCubit authCubit) {
       if (isResolving) return null;
       if (!isAuthenticated && !isLoginRoute) return '/login';
       if (isAuthenticated && isLoginRoute) return '/';
+
+      if (isAuthenticated &&
+          _isProtectedRoute(state.matchedLocation) &&
+          !_isOwner(authState)) {
+        return '/';
+      }
+
       return null;
     },
     routes: [
@@ -279,19 +295,116 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> Function()? _payAction;
   VoidCallback? _focusSearchAction;
 
-  late final List<Widget> _pages = [
-    const DashboardScreen(),
-    PosScreen(
-      onPayActionReady: (action) => _payAction = action,
-      onFocusSearchReady: (action) => _focusSearchAction = action,
-    ),
-    const InventoryScreen(),
-    const ReservationsScreen(),
-    const ReportsScreen(),
-    const UsersSettingsScreen(),
-  ];
+  List<Widget> _buildPages(AuthState authState) {
+    final isOwner =
+        authState is AuthAuthenticated && authState.user.role == 'owner';
+    final canManagePharmacies =
+        authState is AuthAuthenticated &&
+        authState.user.hasPermission('pharmacies');
+    final canManageUsers =
+        authState is AuthAuthenticated && authState.user.hasPermission('users');
+    final canManageSettings =
+        authState is AuthAuthenticated &&
+        authState.user.hasPermission('settings');
 
-  void _selectTab(int index) {
+    final pages = <Widget>[
+      const DashboardScreen(),
+      PosScreen(
+        onPayActionReady: (action) => _payAction = action,
+        onFocusSearchReady: (action) => _focusSearchAction = action,
+      ),
+      const InventoryScreen(),
+      const ReservationsScreen(),
+      const ReportsScreen(),
+    ];
+
+    if (canManageUsers || canManageSettings) {
+      pages.add(const UsersSettingsScreen());
+    }
+
+    return pages;
+  }
+
+  List<NavigationDestination> _buildDestinations(
+    AppLocalizations l10n,
+    AuthState authState,
+  ) {
+    final isOwner =
+        authState is AuthAuthenticated && authState.user.role == 'owner';
+    final canManagePharmacies =
+        authState is AuthAuthenticated &&
+        authState.user.hasPermission('pharmacies');
+    final canManageUsers =
+        authState is AuthAuthenticated && authState.user.hasPermission('users');
+    final canManageSettings =
+        authState is AuthAuthenticated &&
+        authState.user.hasPermission('settings');
+
+    final destinations = <NavigationDestination>[
+      NavigationDestination(
+        icon: const Icon(
+          LucideIcons.layoutDashboard,
+          size: DesignTokens.iconMd,
+        ),
+        selectedIcon: const Icon(
+          LucideIcons.layoutDashboard,
+          size: DesignTokens.iconMd,
+        ),
+        label: l10n.navDashboard,
+      ),
+      NavigationDestination(
+        icon: const Icon(LucideIcons.shoppingCart, size: DesignTokens.iconMd),
+        selectedIcon: const Icon(
+          LucideIcons.shoppingCart,
+          size: DesignTokens.iconMd,
+        ),
+        label: l10n.navPos,
+      ),
+      NavigationDestination(
+        icon: const Icon(LucideIcons.package, size: DesignTokens.iconMd),
+        selectedIcon: const Icon(
+          LucideIcons.package,
+          size: DesignTokens.iconMd,
+        ),
+        label: l10n.navInventory,
+      ),
+      NavigationDestination(
+        icon: const Icon(LucideIcons.calendarCheck, size: DesignTokens.iconMd),
+        selectedIcon: const Icon(
+          LucideIcons.calendarCheck,
+          size: DesignTokens.iconMd,
+        ),
+        label: l10n.navReservations,
+      ),
+      NavigationDestination(
+        icon: const Icon(LucideIcons.chartColumn, size: DesignTokens.iconMd),
+        selectedIcon: const Icon(
+          LucideIcons.chartColumn,
+          size: DesignTokens.iconMd,
+        ),
+        label: l10n.navReports,
+      ),
+    ];
+
+    if (canManageUsers || canManageSettings) {
+      destinations.add(
+        NavigationDestination(
+          icon: const Icon(LucideIcons.users, size: DesignTokens.iconMd),
+          selectedIcon: const Icon(
+            LucideIcons.users,
+            size: DesignTokens.iconMd,
+          ),
+          label: l10n.navUsers,
+        ),
+      );
+    }
+
+    return destinations;
+  }
+
+  void _selectTab(int index, AuthState authState) {
+    final pages = _buildPages(authState);
+    if (index >= pages.length) return;
     if (_index == index) return;
     setState(() => _index = index);
   }
@@ -317,272 +430,191 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   List<NavigationDestination> _destinations(AppLocalizations l10n) => [
-    const NavigationDestination(
-      icon: Icon(LucideIcons.house),
-      selectedIcon: Icon(LucideIcons.house),
-      label: 'الرئيسية',
+    NavigationDestination(
+      icon: const Icon(LucideIcons.layoutDashboard, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(
+        LucideIcons.layoutDashboard,
+        size: DesignTokens.iconMd,
+      ),
+      label: l10n.navDashboard,
     ),
     NavigationDestination(
-      icon: const Icon(LucideIcons.shoppingCart),
-      selectedIcon: const Icon(LucideIcons.shoppingCart),
+      icon: const Icon(LucideIcons.shoppingCart, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(
+        LucideIcons.shoppingCart,
+        size: DesignTokens.iconMd,
+      ),
       label: l10n.navPos,
     ),
     NavigationDestination(
-      icon: const Icon(LucideIcons.package),
-      selectedIcon: const Icon(LucideIcons.package),
+      icon: const Icon(LucideIcons.package, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(LucideIcons.package, size: DesignTokens.iconMd),
       label: l10n.navInventory,
     ),
     NavigationDestination(
-      icon: const Icon(LucideIcons.calendarCheck),
-      selectedIcon: const Icon(LucideIcons.calendarCheck),
+      icon: const Icon(LucideIcons.calendarCheck, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(
+        LucideIcons.calendarCheck,
+        size: DesignTokens.iconMd,
+      ),
       label: l10n.navReservations,
     ),
     NavigationDestination(
-      icon: const Icon(LucideIcons.chartColumn),
-      selectedIcon: const Icon(LucideIcons.chartColumn),
+      icon: const Icon(LucideIcons.chartColumn, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(
+        LucideIcons.chartColumn,
+        size: DesignTokens.iconMd,
+      ),
       label: l10n.navReports,
     ),
-    const NavigationDestination(
-      icon: Icon(LucideIcons.settings),
-      selectedIcon: Icon(LucideIcons.settings),
-      label: 'الإعدادات',
+    NavigationDestination(
+      icon: const Icon(LucideIcons.users, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(LucideIcons.users, size: DesignTokens.iconMd),
+      label: l10n.navUsers,
+    ),
+    NavigationDestination(
+      icon: const Icon(LucideIcons.settings, size: DesignTokens.iconMd),
+      selectedIcon: const Icon(LucideIcons.settings, size: DesignTokens.iconMd),
+      label: l10n.navSettings,
     ),
   ];
 
-  List<NavigationRailDestination> _railDestinations(AppLocalizations l10n) =>
-      _destinations(l10n)
-          .map(
-            (d) => NavigationRailDestination(
-              icon: d.icon,
-              selectedIcon: d.selectedIcon,
-              label: Text(d.label),
-            ),
-          )
-          .toList(growable: false);
+  List<NavigationRailDestination> _railDestinations(
+    AppLocalizations l10n,
+    AuthState authState,
+  ) => _buildDestinations(l10n, authState)
+      .map(
+        (d) => NavigationRailDestination(
+          icon: d.icon,
+          selectedIcon: d.selectedIcon,
+          label: Text(d.label, style: const TextStyle(fontSize: 12)),
+        ),
+      )
+      .toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final isMobile =
+        MediaQuery.sizeOf(context).width < DesignTokens.breakpointMobile;
 
-    final shortcuts = Shortcuts(
-      shortcuts: {
-        LogicalKeySet(LogicalKeyboardKey.f2): const _FocusSearchIntent(),
-        LogicalKeySet(LogicalKeyboardKey.f9): const _PayIntent(),
-      },
-      child: Actions(
-        actions: {
-          _FocusSearchIntent: CallbackAction<_FocusSearchIntent>(
-            onInvoke: (_) {
-              _invokeFocusSearch();
-              return null;
+    return BlocBuilder<AuthCubit, AuthState>(
+      builder: (context, authState) {
+        final pages = _buildPages(authState);
+        final destinations = _buildDestinations(l10n, authState);
+        final railDestinations = _railDestinations(l10n, authState);
+
+        if (_index >= pages.length) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _index = 0);
+          });
+        }
+
+        final shortcuts = Shortcuts(
+          shortcuts: {
+            LogicalKeySet(LogicalKeyboardKey.f2): const _FocusSearchIntent(),
+            LogicalKeySet(LogicalKeyboardKey.f9): const _PayIntent(),
+          },
+          child: Actions(
+            actions: {
+              _FocusSearchIntent: CallbackAction<_FocusSearchIntent>(
+                onInvoke: (_) {
+                  _invokeFocusSearch();
+                  return null;
+                },
+              ),
+              _PayIntent: CallbackAction<_PayIntent>(
+                onInvoke: (_) {
+                  _invokePay();
+                  return null;
+                },
+              ),
             },
+            child: Focus(
+              autofocus: true,
+              child: _index < pages.length
+                  ? pages[_index]
+                  : const SizedBox.shrink(),
+            ),
           ),
-          _PayIntent: CallbackAction<_PayIntent>(
-            onInvoke: (_) {
-              _invokePay();
-              return null;
-            },
-          ),
-        },
-        child: Focus(
-          autofocus: true,
-          child: _index < _pages.length
-              ? _pages[_index]
-              : const SizedBox.shrink(),
-        ),
-      ),
-    );
+        );
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final trailing = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: isDark ? 'الوضع الفاتح' : 'الوضع الداكن',
-          icon: Icon(
-            isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-          ),
-          onPressed: () => AppThemeScope.toggle(context),
-        ),
-        IconButton(
-          tooltip: 'Language',
-          icon: const Icon(Icons.language),
-          onPressed: () => AppLocaleScope.toggle(context),
-        ),
-        IconButton(
-          tooltip: l10n.logout,
-          icon: const Icon(Icons.logout),
-          onPressed: () => context.read<AuthCubit>().logout(),
-        ),
-        if (isMobile)
-          IconButton(
-            tooltip: l10n.branchesTitle,
-            icon: const Icon(Icons.account_tree_outlined),
-            onPressed: () => context.go('/branches'),
-          ),
-      ],
-    );
-
-    if (isMobile) {
-      return Scaffold(
-        appBar: AppBar(
-          title: BlocBuilder<ActivePharmacyCubit, ActivePharmacyState>(
-            builder: (context, state) {
-              return Text(
-                state.active?.name ?? 'صيدليتي',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final trailing = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: isDark ? l10n.lightMode : l10n.darkMode,
+              icon: Icon(
+                isDark ? LucideIcons.sun : LucideIcons.moon,
+                size: DesignTokens.iconMd,
+              ),
+              onPressed: () => AppThemeScope.toggle(context),
+            ),
+            IconButton(
+              tooltip: l10n.changeLanguage,
+              icon: const Icon(LucideIcons.globe, size: DesignTokens.iconMd),
+              onPressed: () => AppLocaleScope.toggle(context),
+            ),
+            IconButton(
+              tooltip: l10n.logout,
+              icon: const Icon(LucideIcons.logOut, size: DesignTokens.iconMd),
+              onPressed: () => context.read<AuthCubit>().logout(),
+            ),
+            if (isMobile)
+              IconButton(
+                tooltip: l10n.branchesTitle,
+                icon: const Icon(
+                  LucideIcons.gitBranch,
+                  size: DesignTokens.iconMd,
                 ),
-              );
-            },
-          ),
-          actions: [trailing],
-        ),
-        body: shortcuts,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index > 4 ? 0 : _index,
-          onDestinationSelected: _selectTab,
-          backgroundColor: isDark ? AppColors.darkSurface : AppColors.pureWhite,
-          indicatorColor: AppColors.softMint,
-          destinations: _destinations(l10n).take(5).toList(growable: false),
-        ),
-      );
-    }
+                onPressed: () => context.go('/branches'),
+              ),
+          ],
+        );
 
-    return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            extended: true,
-            minExtendedWidth: 220,
-            selectedIndex: _index,
-            backgroundColor: AppColors.midnightNavy,
-            indicatorColor: AppColors.electricTeal,
-            indicatorShape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        if (isMobile) {
+          return Scaffold(
+            body: shortcuts,
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: (i) => _selectTab(i, authState),
+              destinations: destinations,
             ),
-            selectedIconTheme: const IconThemeData(color: AppColors.pureWhite),
-            unselectedIconTheme: const IconThemeData(
-              color: AppColors.darkTextSecondary,
-            ),
-            selectedLabelTextStyle: const TextStyle(
-              color: AppColors.pureWhite,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-            unselectedLabelTextStyle: const TextStyle(
-              color: AppColors.darkTextSecondary,
-              fontWeight: FontWeight.w500,
-              fontSize: 13,
-            ),
-            leading: const Padding(
-              padding: EdgeInsets.fromLTRB(12, 20, 12, 24),
-              child: PharmaLogo(size: 32, darkBackground: true),
-            ),
-            destinations: _railDestinations(l10n),
-            onDestinationSelected: _selectTab,
-            trailing: Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                  child: BlocBuilder<ShiftCubit, ShiftState>(
-                    builder: (context, shiftState) {
-                      final currentShift = shiftState.currentShift;
-                      final isShiftOpen = currentShift != null;
-                      final shiftStartTime =
-                          currentShift?['opened_at'] as String?;
-                      return Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.midnightNavyLight,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: AppColors.electricTeal.withValues(
-                              alpha: 0.25,
-                            ),
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: isShiftOpen
-                                        ? AppColors.successGreen
-                                        : AppColors.errorCoral,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  isShiftOpen ? 'الشفت مفتوح' : 'الشفت مغلق',
-                                  style: const TextStyle(
-                                    color: AppColors.pureWhite,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (isShiftOpen && shiftStartTime != null) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'منذ ${_formatDisplayTime(shiftStartTime)}',
-                                style: const TextStyle(
-                                  color: AppColors.darkTextSecondary,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
+          );
+        }
+
+        return Scaffold(
+          body: Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _index,
+                onDestinationSelected: (i) => _selectTab(i, authState),
+                labelType: NavigationRailLabelType.all,
+                leading: const Padding(
+                  padding: EdgeInsets.only(top: DesignTokens.space4),
+                  child: PharmaLogo(size: 32),
+                ),
+                trailing: Expanded(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: DesignTokens.space4,
+                      ),
+                      child: trailing,
+                    ),
                   ),
                 ),
+                destinations: railDestinations,
               ),
-            ),
+              const VerticalDivider(thickness: 1, width: 1),
+              Expanded(child: shortcuts),
+            ],
           ),
-          Expanded(
-            child: Column(
-              children: [
-                _DesktopTopBar(
-                  isDark: isDark,
-                  onToggleTheme: () => AppThemeScope.toggle(context),
-                  onToggleLocale: () => AppLocaleScope.toggle(context),
-                  onLogout: () => context.read<AuthCubit>().logout(),
-                  onBranches: () => context.go('/branches'),
-                  onSearchTap: _invokeFocusSearch,
-                ),
-                Expanded(child: shortcuts),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
-  }
-
-  String _formatDisplayTime(String iso) {
-    if (iso.isEmpty) return '';
-    try {
-      final dt = DateTime.parse(iso);
-      final hour = dt.hour;
-      final minute = dt.minute.toString().padLeft(2, '0');
-      final period = hour >= 12 ? 'م' : 'ص';
-      final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
-      return '$displayHour:$minute $period';
-    } catch (_) {
-      return '';
-    }
   }
 }
 
@@ -605,6 +637,7 @@ class _DesktopTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final surface = isDark ? AppColors.darkSurface : AppColors.pureWhite;
     final border = isDark ? AppColors.darkBorder : AppColors.borderLight;
     final pillBg = isDark ? AppColors.darkCard : AppColors.cloudWhite;
@@ -626,8 +659,10 @@ class _DesktopTopBar extends StatelessWidget {
             }
 
             return Container(
-              height: 60,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              height: 64,
+              padding: const EdgeInsets.symmetric(
+                horizontal: DesignTokens.space5,
+              ),
               decoration: BoxDecoration(
                 color: surface,
                 border: Border(bottom: BorderSide(color: border)),
@@ -636,66 +671,74 @@ class _DesktopTopBar extends StatelessWidget {
                 children: [
                   InkWell(
                     onTap: onBranches,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                        horizontal: DesignTokens.space3,
+                        vertical: DesignTokens.space2,
                       ),
                       decoration: BoxDecoration(
                         color: pillBg,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(
+                          DesignTokens.radiusMd,
+                        ),
                         border: Border.all(color: border),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
-                            Icons.storefront_outlined,
-                            size: 18,
+                            LucideIcons.store,
+                            size: DesignTokens.iconSm,
                             color: AppColors.electricTeal,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: DesignTokens.space2),
                           Text(
-                            pharmacyState.active?.name ?? 'صيدليتي',
+                            pharmacyState.active?.name ?? l10n.myPharmacy,
                             style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: DesignTokens.weightBold,
                               fontSize: 13,
                             ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: DesignTokens.space1),
                           const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 18,
+                            LucideIcons.chevronDown,
+                            size: DesignTokens.iconSm,
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: DesignTokens.space4),
                   Expanded(
                     child: InkWell(
-                      onTap: onSearchTap,
-                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => context.go('/search-insights'),
+                      borderRadius: BorderRadius.circular(
+                        DesignTokens.radiusMd,
+                      ),
                       child: Container(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: DesignTokens.space4,
+                        ),
                         decoration: BoxDecoration(
                           color: pillBg,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(
+                            DesignTokens.radiusMd,
+                          ),
                           border: Border.all(color: border),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(
-                              Icons.search_rounded,
-                              size: 18,
+                            const Icon(
+                              LucideIcons.search,
+                              size: DesignTokens.iconSm,
                               color: AppColors.textMuted,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: DesignTokens.space2),
                             Text(
-                              'البحث في النظام... (F2)',
-                              style: TextStyle(
+                              l10n.globalSearchHint,
+                              style: const TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: 13,
                               ),
@@ -705,31 +748,36 @@ class _DesktopTopBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: DesignTokens.space4),
                   IconButton(
-                    tooltip: isDark ? 'الوضع الفاتح' : 'الوضع الداكن',
+                    tooltip: isDark ? l10n.lightMode : l10n.darkMode,
                     onPressed: onToggleTheme,
                     icon: Icon(
-                      isDark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
+                      isDark ? LucideIcons.sun : LucideIcons.moon,
+                      size: DesignTokens.iconMd,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'تغيير اللغة',
+                    tooltip: l10n.changeLanguage,
                     onPressed: onToggleLocale,
-                    icon: const Icon(Icons.language_rounded),
+                    icon: const Icon(
+                      LucideIcons.globe,
+                      size: DesignTokens.iconMd,
+                    ),
                   ),
                   Stack(
                     children: [
                       IconButton(
-                        tooltip: 'الإشعارات',
+                        tooltip: l10n.notifications,
                         onPressed: () {},
-                        icon: const Icon(Icons.notifications_none_rounded),
+                        icon: const Icon(
+                          LucideIcons.bell,
+                          size: DesignTokens.iconMd,
+                        ),
                       ),
                       Positioned(
-                        top: 8,
-                        right: 8,
+                        top: 10,
+                        right: 10,
                         child: Container(
                           width: 8,
                           height: 8,
@@ -741,26 +789,35 @@ class _DesktopTopBar extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: DesignTokens.space2),
                   PopupMenuButton<String>(
                     onSelected: (v) {
                       if (v == 'logout') onLogout();
                     },
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                         value: 'logout',
-                        child: Text('تسجيل الخروج'),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              LucideIcons.logOut,
+                              size: DesignTokens.iconSm,
+                            ),
+                            const SizedBox(width: DesignTokens.space2),
+                            Text(l10n.logout),
+                          ],
+                        ),
                       ),
                     ],
                     child: CircleAvatar(
-                      radius: 17,
+                      radius: 18,
                       backgroundColor: AppColors.midnightNavy,
                       child: Text(
                         userInitials,
                         style: const TextStyle(
                           color: AppColors.pureWhite,
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: DesignTokens.weightBold,
                         ),
                       ),
                     ),

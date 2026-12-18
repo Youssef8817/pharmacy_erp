@@ -4,14 +4,18 @@ import 'package:front/core/json_helpers.dart';
 /// `total` is the summed quantity across batches (backend `SUM(qty)`).
 class LowStockItem {
   final int drugId;
+  final String? nameAr;
   final int totalQty;
+  final int? minQty;
 
-  const LowStockItem({required this.drugId, required this.totalQty});
+  const LowStockItem({required this.drugId, this.nameAr, required this.totalQty, this.minQty});
 
   factory LowStockItem.fromJson(Map<String, dynamic> json) {
     return LowStockItem(
       drugId: asIntOr(json['drug_id'], 0),
+      nameAr: asString(json['name_ar']),
       totalQty: asIntOr(json['total'], 0),
+      minQty: asInt(json['min_qty']),
     );
   }
 
@@ -30,14 +34,18 @@ class LowStockItem {
 /// One top-selling row: `{drug_id, total}` summed sold quantity.
 class TopSellingItem {
   final int drugId;
+  final String? nameAr;
   final int totalQty;
+  final int? salesCount;
 
-  const TopSellingItem({required this.drugId, required this.totalQty});
+  const TopSellingItem({required this.drugId, this.nameAr, required this.totalQty, this.salesCount});
 
   factory TopSellingItem.fromJson(Map<String, dynamic> json) {
     return TopSellingItem(
       drugId: asIntOr(json['drug_id'], 0),
+      nameAr: asString(json['name_ar']),
       totalQty: asIntOr(json['total'], 0),
+      salesCount: asInt(json['sales_count']),
     );
   }
 

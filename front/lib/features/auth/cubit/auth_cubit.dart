@@ -78,6 +78,17 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  Future<void> resetPassword(String email) async {
+    if (isClosed) return;
+    emit(const AuthLoading());
+    try {
+      await _authRepository.resetPassword(email);
+      if (!isClosed) emit(const AuthInitial());
+    } catch (e) {
+      if (!isClosed) emit(AuthError(userMessageOf(e)));
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _authRepository.logout();

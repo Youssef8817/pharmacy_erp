@@ -14,6 +14,8 @@ class Drug {
   final List<String> barcodes;
   final bool deleted;
   final String? updatedAt;
+  final int? availableQty;
+  final String? company;
 
   const Drug({
     required this.id,
@@ -26,6 +28,8 @@ class Drug {
     this.barcodes = const [],
     this.deleted = false,
     this.updatedAt,
+    this.availableQty,
+    this.company,
   });
 
   /// Selling price in minor units (piasters/cents) for cart arithmetic.
@@ -43,6 +47,8 @@ class Drug {
       barcodes: asStringList(json['barcodes']),
       deleted: asBool(json['deleted']),
       updatedAt: asString(json['updated_at']),
+      availableQty: asInt(json['available_qty']),
+      company: asString(json['company']),
     );
   }
 
@@ -57,6 +63,8 @@ class Drug {
     'barcodes': barcodes,
     'deleted': deleted,
     'updated_at': updatedAt,
+    'available_qty': availableQty,
+    'company': company,
   };
 
   Drug copyWith({
@@ -69,6 +77,8 @@ class Drug {
     List<String>? barcodes,
     bool? deleted,
     String? updatedAt,
+    int? availableQty,
+    String? company,
   }) {
     return Drug(
       id: id,
@@ -81,6 +91,8 @@ class Drug {
       barcodes: barcodes ?? this.barcodes,
       deleted: deleted ?? this.deleted,
       updatedAt: updatedAt ?? this.updatedAt,
+      availableQty: availableQty ?? this.availableQty,
+      company: company ?? this.company,
     );
   }
 
@@ -98,7 +110,9 @@ class Drug {
           price == other.price &&
           const ListEquality<String>().equals(barcodes, other.barcodes) &&
           deleted == other.deleted &&
-          updatedAt == other.updatedAt;
+          updatedAt == other.updatedAt &&
+          availableQty == other.availableQty &&
+          company == other.company;
 
   @override
   int get hashCode => Object.hash(
@@ -112,6 +126,8 @@ class Drug {
     Object.hashAll(barcodes),
     deleted,
     updatedAt,
+    availableQty,
+    company,
   );
 
   @override

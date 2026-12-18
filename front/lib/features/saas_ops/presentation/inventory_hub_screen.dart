@@ -2,7 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/core/json_helpers.dart';
+import 'package:front/core/theme/design_tokens.dart';
 import 'package:front/core/widgets/saas_widgets.dart';
+import 'package:front/core/widgets/searchable_picker.dart';
+import 'package:front/features/catalog/cubit/catalog_state.dart';
+import 'package:front/features/catalog/cubit/drugs_cubit.dart';
+import 'package:front/features/catalog/data/models/drug.dart';
+import 'package:front/features/catalog/data/models/supplier.dart';
+import 'package:front/features/inventory/cubit/inventory_state.dart';
+import 'package:front/features/inventory/cubit/stock_batches_cubit.dart';
+import 'package:front/features/inventory/data/models/stock_batch.dart';
 import 'package:front/features/inventory/inventory_screen.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
 
@@ -25,6 +34,8 @@ class _InventoryHubScreenState extends State<InventoryHubScreen> {
     c.loadStockOverview();
     c.loadStockBatches();
     c.loadStockMovements();
+    c.loadSuppliers();
+    context.read<DrugsCubit>().load();
   }
 
   List<Map<String, dynamic>> _list(SaasOpsState s, String key) {
@@ -33,120 +44,340 @@ class _InventoryHubScreenState extends State<InventoryHubScreen> {
   }
 
   Future<void> _receive() async {
-    final fields = <String, TextEditingController>{
-      for (final k in [
-        'drug_id',
-        'batch_no',
-        'expiry_date',
-        'qty',
-        'unit_cost',
-        'supplier_id',
-      ])
-        k: TextEditingController(),
-    };
-    await _stockDialog(
-      title: 'استلام مخزون يدوي',
-      fieldKeys: fields.keys.toList(),
-      fields: fields,
-      submitLabel: 'استلام',
-      onSubmit: (values) async {
-        await context.read<SaasOpsCubit>().receiveStock({
-          'drug_id': int.parse(values['drug_id']!),
-          'batch_no': values['batch_no'],
-          'expiry_date': values['expiry_date'],
-          'qty': int.parse(values['qty']!),
-          'unit_cost': double.tryParse(values['unit_cost'] ?? '') ?? 0,
-          if ((values['supplier_id'] ?? '').isNotEmpty)
-            'supplier_id': int.tryParse(values['supplier_id']!),
-        });
-      },
+    Drug? selectedDrug;
+    StockBatch? selectedBatch;
+    Supplier? selectedSupplier;
+    final batchNo = TextEditingController();
+    final expiryDate = TextEditingController();
+    final qty = TextEditingController();
+    final unitCost = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('استلام مخزون يدوي'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BlocBuilder<DrugsCubit, DrugsState>(
+                    builder: (context, drugsState) {
+                      return DrugSearchablePicker(
+                        label: 'المنتج',
+                        hint: 'ابحث بالاسم أو الباركود',
+                        initialDrug: selectedDrug,
+                        onChanged: (drug) {
+                          setState(() {
+                            selectedDrug = drug;
+                            selectedBatch = null;
+                          });
+                        },
+                        validator: (drug) => drug == null ? 'اختر منتج' : null,
+                        enabled: true,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  BlocBuilder<StockBatchesCubit, StockBatchesState>(
+                    builder: (context, batchesState) {
+                      return BatchSearchablePicker(
+                        label: 'التشغيلة',
+                        hint: 'اختر تشغيلة (اختياري - سيتم إنشاء جديدة إن تركت فارغاً)',
+                        initialBatch: selectedBatch,
+                        onChanged: (batch) =>
+                            setState(() => selectedBatch = batch),
+                        drugIdFilter: selectedDrug?.id,
+                        enabled: selectedDrug != null,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildDateField(
+                    controller: expiryDate,
+                    label: 'تاريخ الصلاحية',
+                    hint: 'YYYY-MM-DD',
+                    onTap: () => _pickExpiryDate(ctx, expiryDate),
+                    validator: (v) =>
+                        v?.isEmpty ?? true ? 'أدخل تاريخ الصلاحية' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildNumberField(
+                    controller: qty,
+                    label: 'الكمية',
+                    hint: 'الكمية',
+                    keyboardType: TextInputType.number,
+                    validator: (v) {
+                      if (v?.isEmpty ?? true) return 'أدخل الكمية';
+                      final n = int.tryParse(v!);
+                      if (n == null || n <= 0) return 'كمية غير صالحة';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildNumberField(
+                    controller: unitCost,
+                    label: 'تكلفة الوحدة',
+                    hint: 'تكلفة الوحدة',
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  BlocBuilder<SaasOpsCubit, SaasOpsState>(
+                    builder: (context, saasState) {
+                      return SupplierSearchablePicker(
+                        label: 'المورد (اختياري)',
+                        hint: 'اختر المورد',
+                        initialSupplier: selectedSupplier,
+                        onChanged: (supplier) =>
+                            setState(() => selectedSupplier = supplier),
+                        enabled: true,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (selectedDrug == null ||
+                    qty.text.isEmpty ||
+                    expiryDate.text.isEmpty) {
+                  snack(ctx, 'أكمل الحقول المطلوبة', isError: true);
+                  return;
+                }
+                try {
+                  await context.read<SaasOpsCubit>().receiveStock({
+                    'drug_id': selectedDrug!.id,
+                    'batch_no': batchNo.text.trim().isEmpty
+                        ? null
+                        : batchNo.text.trim(),
+                    'expiry_date': expiryDate.text.trim(),
+                    'qty': int.parse(qty.text),
+                    'unit_cost': double.tryParse(unitCost.text) ?? 0,
+                    if (selectedSupplier != null)
+                      'supplier_id': selectedSupplier!.id,
+                  });
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    snack(ctx, 'تم الاستلام وتسجيل حركة مخزنية');
+                  }
+                } catch (e) {
+                  if (ctx.mounted) snack(ctx, userMessageOf(e), isError: true);
+                }
+              },
+              child: const Text('استلام'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Future<void> _adjust() async {
-    final fields = <String, TextEditingController>{
-      for (final k in ['drug_id', 'batch_id', 'qty_change', 'reason'])
-        k: TextEditingController(),
-    };
-    await _stockDialog(
-      title: 'تسوية مخزون',
-      fieldKeys: fields.keys.toList(),
-      fields: fields,
-      submitLabel: 'تسوية',
-      onSubmit: (values) async {
-        await context.read<SaasOpsCubit>().adjustStock({
-          'drug_id': int.parse(values['drug_id']!),
-          'batch_id': int.parse(values['batch_id']!),
-          'qty_change': int.parse(values['qty_change']!),
-          'reason': values['reason'],
-        });
-      },
+    Drug? selectedDrug;
+    StockBatch? selectedBatch;
+    final qtyChange = TextEditingController();
+    final reason = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('تسوية مخزون'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BlocBuilder<DrugsCubit, DrugsState>(
+                    builder: (context, drugsState) {
+                      return DrugSearchablePicker(
+                        label: 'المنتج',
+                        hint: 'ابحث بالاسم أو الباركود',
+                        initialDrug: selectedDrug,
+                        onChanged: (drug) {
+                          setState(() {
+                            selectedDrug = drug;
+                            selectedBatch = null;
+                          });
+                        },
+                        validator: (drug) => drug == null ? 'اختر منتج' : null,
+                        enabled: true,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  BlocBuilder<StockBatchesCubit, StockBatchesState>(
+                    builder: (context, batchesState) {
+                      return BatchSearchablePicker(
+                        label: 'التشغيلة',
+                        hint: 'اختر التشغيلة',
+                        initialBatch: selectedBatch,
+                        onChanged: (batch) =>
+                            setState(() => selectedBatch = batch),
+                        drugIdFilter: selectedDrug?.id,
+                        validator: (batch) =>
+                            batch == null ? 'اختر تشغيلة' : null,
+                        enabled: selectedDrug != null,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildNumberField(
+                    controller: qtyChange,
+                    label: 'تغيير الكمية (+/-)',
+                    hint: 'مثال: 10 أو -5',
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                    ),
+                    validator: (v) {
+                      if (v?.isEmpty ?? true) return 'أدخل التغيير';
+                      final n = int.tryParse(v!);
+                      if (n == null || n == 0) return 'قيمة غير صالحة';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTextField(
+                    controller: reason,
+                    label: 'سبب التسوية',
+                    hint: 'مثال: تلف، هدية، عينات، خطأ عد',
+                    maxLines: 2,
+                    validator: (v) =>
+                        v?.trim().isEmpty ?? true ? 'أدخل السبب' : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (selectedDrug == null ||
+                    selectedBatch == null ||
+                    qtyChange.text.isEmpty ||
+                    reason.text.isEmpty) {
+                  snack(ctx, 'أكمل جميع الحقول', isError: true);
+                  return;
+                }
+                try {
+                  await context.read<SaasOpsCubit>().adjustStock({
+                    'drug_id': selectedDrug!.id,
+                    'batch_id': selectedBatch!.id,
+                    'qty_change': int.parse(qtyChange.text),
+                    'reason': reason.text.trim(),
+                  });
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    snack(ctx, 'تم التسوية وتسجيل حركة مخزنية');
+                  }
+                } catch (e) {
+                  if (ctx.mounted) snack(ctx, userMessageOf(e), isError: true);
+                }
+              },
+              child: const Text('تسوية'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Future<void> _stockDialog({
-    required String title,
-    required List<String> fieldKeys,
-    required Map<String, TextEditingController> fields,
-    required String submitLabel,
-    required Future<void> Function(Map<String, String>) onSubmit,
-  }) async {
-    const labels = {
-      'drug_id': 'معرّف المنتج',
-      'batch_no': 'رقم التشغيلة',
-      'expiry_date': 'تاريخ الصلاحية (YYYY-MM-DD)',
-      'qty': 'الكمية',
-      'unit_cost': 'تكلفة الوحدة',
-      'supplier_id': 'معرّف المورد (اختياري)',
-      'batch_id': 'معرّف التشغيلة',
-      'qty_change': 'التغيير (+/-)',
-      'reason': 'السبب',
-    };
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final k in fieldKeys)
-                formField(
-                  fields[k]!,
-                  labels[k] ?? k,
-                  keyboardType: k == 'unit_cost'
-                      ? const TextInputType.numberWithOptions(decimal: true)
-                      : (k == 'expiry_date' || k == 'reason' || k == 'batch_no')
-                      ? TextInputType.text
-                      : TextInputType.number,
-                ),
-            ],
-          ),
+  Future<void> _pickExpiryDate(
+    BuildContext dialogContext,
+    TextEditingController controller,
+  ) async {
+    final date = await showDatePicker(
+      context: dialogContext,
+      initialDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+    );
+    if (date != null && mounted) {
+      controller.text =
+          '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    }
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    int maxLines = 1,
+    String? Function(String?)? validator,
+    TextInputType? keyboardType,
+  }) {
+    return TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              try {
-                await onSubmit({
-                  for (final e in fields.entries) e.key: e.value.text.trim(),
-                });
-                if (ctx.mounted) {
-                  Navigator.pop(ctx);
-                  snack(ctx, 'تم التنفيذ وتسجيل حركة مخزنية');
-                }
-              } catch (e) {
-                if (ctx.mounted) snack(ctx, userMessageOf(e), isError: true);
-              }
-            },
-            child: Text(submitLabel),
-          ),
-        ],
       ),
+      validator: validator,
+    );
+  }
+
+  Widget _buildNumberField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    TextInputType keyboardType = TextInputType.number,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+        ),
+      ),
+      validator: validator,
+    );
+  }
+
+  Widget _buildDateField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required VoidCallback onTap,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      readOnly: true,
+      onTap: onTap,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: const Icon(Icons.calendar_today),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+        ),
+      ),
+      validator: validator,
     );
   }
 

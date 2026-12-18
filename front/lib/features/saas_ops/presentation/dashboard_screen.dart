@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:front/core/json_helpers.dart';
 import 'package:front/core/theme/app_colors.dart';
+import 'package:front/core/theme/design_tokens.dart';
 import 'package:front/core/widgets/pharma_illustrations.dart';
 import 'package:front/core/widgets/saas_widgets.dart';
+import 'package:front/core/widgets/states.dart';
 import 'package:front/features/auth/cubit/auth_cubit.dart';
 import 'package:front/features/auth/cubit/auth_state.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
@@ -110,21 +112,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _navigateToInventory({String? filter}) {
+    context.go('/inventory');
+  }
+
+  void _navigateToReports({String? type}) {
+    context.go('/reports');
+  }
+
+  void _navigateToPOS() {
+    context.go('/pos');
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = context.watch<AuthCubit>().state;
-    final isOwner =
-        authState is AuthAuthenticated && authState.user.role == 'owner';
+    final isOwner = authState is AuthAuthenticated && authState.user.role == 'owner';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMobile = MediaQuery.sizeOf(context).width < 760;
+    final l10n = AppLocalizations.of(context)!;
 
     return MultiBlocListener(
       listeners: [
         BlocListener<ShiftCubit, ShiftState>(
           listenWhen: (p, c) => p.currentShift != c.currentShift,
-          listener: (context, state) {
-            // Shift state changes are reflected via BlocBuilder below
-          },
+          listener: (context, state) {},
         ),
       ],
       child: BlocBuilder<SaasOpsCubit, SaasOpsState>(
@@ -144,7 +156,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 p.cashbox != c.cashbox || p.currentShift != c.currentShift,
             builder: (context, shiftState) {
               if (loading) {
-                return const Scaffold(body: LoadingView());
+                return _buildLoadingSkeleton(isMobile, isDark);
               }
 
               final cashbox = shiftState.cashbox ?? {};
@@ -153,68 +165,281 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final shiftStartTime = currentShift?['opened_at'] as String?;
               final cashboxBalance = asDoubleOr(cashbox['balance'], 0.0);
 
-              return Scaffold(
-                body: RefreshIndicator(
-                  onRefresh: () async => _load(),
-                  child: ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      _HeroBanner(
-                        isDark: isDark,
-                        isMobile: isMobile,
-                        period: _period,
-                        onPeriodChanged: (v) {
-                          setState(() {
-                            _period = v;
-                            _from = null;
-                            _to = null;
-                          });
-                          _load();
-                        },
-                        onCustom: _custom,
-                        onRefresh: _load,
+              return RefreshIndicator(
+                onRefresh: () async => _load(),
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(DesignTokens.screenPadding),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _HeroBanner(
+                              isDark: isDark,
+                              isMobile: isMobile,
+                              period: _period,
+                              onPeriodChanged: (v) {
+                                setState(() {
+                                  _period = v;
+                                  _from = null;
+                                  _to = null;
+                                });
+                                _load();
+                              },
+                              onCustom: _custom,
+                              onRefresh: _load,
+                              l10n: l10n,
+                            ),
+                            SizedBox(height: DesignTokens.sectionGap),
+                            if (saasState.errorKey == 'dashboard' && data.isEmpty)
+                              ErrorState.generic(
+                                message: saasState.errorMessage ?? 'خطأ في التحميل',
+                                onRetry: _load,
+                              )
+                            else ...[
+                              _KpiGrid(
+                                data: data,
+                                isMobile: isMobile,
+                                isDark: isDark,
+                                onKpiTap: _handleKpiTap,
+                              ),
+                              SizedBox(height: DesignTokens.sectionGap),
+                              _ChartsAndAlertsSection(
+                                data: data,
+                                isMobile: isMobile,
+                                isDark: isDark,
+                              ),
+                              SizedBox(height: DesignTokens.sectionGap),
+                              _BottomSection(
+                                data: data,
+                                activities: activities,
+                                cashboxBalance: cashboxBalance,
+                                isShiftOpen: isShiftOpen,
+                                shiftStartTime: shiftStartTime,
+                                onCloseShift: _closeShift,
+                                isMobile: isMobile,
+                                isDark: isDark,
+                              ),
+                              if (isOwner) ...[
+                                SizedBox(height: DesignTokens.sectionGap),
+                                _OwnerCard(
+                                  ownerData: asMap(saasState.section('owner')),
+                                  isDark: isDark,
+                                ),
+                              ],
+                            ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 18),
-                      if (saasState.errorKey == 'dashboard' && data.isEmpty)
-                        ErrorView(
-                          message: saasState.errorMessage ?? 'خطأ في التحميل',
-                          onRetry: _load,
-                        )
-                      else ...[
-                        _KpiGrid(data: data, isMobile: isMobile, isDark: isDark),
-                        const SizedBox(height: 18),
-                        _ChartsAndAlertsSection(
-                          data: data,
-                          isMobile: isMobile,
-                          isDark: isDark,
-                        ),
-                        const SizedBox(height: 18),
-                        _BottomSection(
-                          data: data,
-                          activities: activities,
-                          cashboxBalance: cashboxBalance,
-                          isShiftOpen: isShiftOpen,
-                          shiftStartTime: shiftStartTime,
-                          onCloseShift: _closeShift,
-                          isMobile: isMobile,
-                          isDark: isDark,
-                        ),
-                        if (isOwner) ...[
-                          const SizedBox(height: 18),
-                          _OwnerCard(
-                            ownerData: asMap(saasState.section('owner')),
-                            isDark: isDark,
-                          ),
-                        ],
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
           );
         },
       ),
+    );
+  }
+
+  void _handleKpiTap(String kpiType) {
+    switch (kpiType) {
+      case 'today_sales':
+        _navigateToPOS();
+        break;
+      case 'products_count':
+        _navigateToInventory(filter: 'all');
+        break;
+      case 'expected_profit':
+        _navigateToReports(type: 'profit');
+        break;
+      case 'active_reservations':
+        context.go('/reservations');
+        break;
+      case 'low_stock':
+        _navigateToInventory(filter: 'low_stock');
+        break;
+      case 'expiring':
+        _navigateToInventory(filter: 'near_expiry');
+        break;
+    }
+  }
+
+  Widget _buildLoadingSkeleton(bool isMobile, bool isDark) {
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(DesignTokens.screenPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SkeletonHeroBanner(isDark: isDark, isMobile: isMobile),
+                SizedBox(height: DesignTokens.sectionGap),
+                _SkeletonKpiGrid(isMobile: isMobile),
+                SizedBox(height: DesignTokens.sectionGap),
+                _SkeletonChartsAndAlerts(isMobile: isMobile),
+                SizedBox(height: DesignTokens.sectionGap),
+                _SkeletonBottomSection(isMobile: isMobile),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SkeletonHeroBanner extends StatelessWidget {
+  final bool isDark;
+  final bool isMobile;
+
+  const _SkeletonHeroBanner({required this.isDark, required this.isMobile});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(isMobile ? 16 : 22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: isDark
+              ? [AppColors.darkCard, AppColors.darkSurface]
+              : [Color(0xFFE7F8F5), Color(0xFFF6FCFB)],
+        ),
+        border: Border.all(
+          color: isDark
+              ? AppColors.darkBorder
+              : AppColors.electricTeal.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          SkeletonLoader.circular(size: isMobile ? 58 : 88),
+          SizedBox(width: isMobile ? 12 : 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonLoader(width: double.infinity * 0.6, height: isMobile ? 22 : 28),
+                SizedBox(height: DesignTokens.space2),
+                SkeletonLoader(width: double.infinity * 0.4, height: 16),
+              ],
+            ),
+          ),
+          if (!isMobile) ...[
+            SizedBox(width: 16),
+            SkeletonLoader(width: 140, height: 40, borderRadius: BorderRadius.circular(DesignTokens.radiusMd)),
+            SizedBox(width: 8),
+            SkeletonLoader(width: 40, height: 40, borderRadius: BorderRadius.circular(DesignTokens.radiusMd)),
+          ],
+        ],
+      )
+    );
+  }
+}
+
+class _SkeletonKpiGrid extends StatelessWidget {
+  final bool isMobile;
+
+  const _SkeletonKpiGrid({required this.isMobile});
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return Column(
+        children: [
+          SkeletonKpiCard(),
+          SizedBox(height: DesignTokens.space3),
+          Row(
+            children: [
+              Expanded(child: SkeletonKpiCard()),
+              SizedBox(width: DesignTokens.space3),
+              Expanded(child: SkeletonKpiCard()),
+            ],
+          ),
+          SizedBox(height: DesignTokens.space3),
+          SkeletonKpiCard(),
+        ],
+      );
+    }
+
+    return Row(
+      children: List.generate(4, (i) {
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: i < 3 ? DesignTokens.space3 : 0),
+            child: SkeletonKpiCard(),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _SkeletonChartsAndAlerts extends StatelessWidget {
+  final bool isMobile;
+
+  const _SkeletonChartsAndAlerts({required this.isMobile});
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return Column(
+        children: [
+          SkeletonCard(hasImage: false, hasAction: false, subtitleLines: 2),
+          SizedBox(height: DesignTokens.space3),
+          SkeletonChart(),
+          SizedBox(height: DesignTokens.space3),
+          SkeletonChart(height: 180),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: SkeletonChart()),
+        SizedBox(width: DesignTokens.space3),
+        Expanded(flex: 3, child: SkeletonChart(height: 180)),
+        SizedBox(width: DesignTokens.space3),
+        Expanded(flex: 3, child: SkeletonCard(hasImage: false, hasAction: false, subtitleLines: 2)),
+      ],
+    );
+  }
+}
+
+class _SkeletonBottomSection extends StatelessWidget {
+  final bool isMobile;
+
+  const _SkeletonBottomSection({required this.isMobile});
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return Column(
+        children: [
+          SkeletonCard(hasImage: false, hasAction: true, subtitleLines: 4),
+          SizedBox(height: DesignTokens.space3),
+          SkeletonCard(hasImage: false, hasAction: false, subtitleLines: 5),
+          SizedBox(height: DesignTokens.space3),
+          SkeletonCard(hasImage: true, hasAction: false, subtitleLines: 2),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: SkeletonCard(hasImage: false, hasAction: false, subtitleLines: 5)),
+        SizedBox(width: DesignTokens.space3),
+        Expanded(flex: 3, child: SkeletonCard(hasImage: false, hasAction: true, subtitleLines: 4)),
+        SizedBox(width: DesignTokens.space3),
+        Expanded(flex: 3, child: SkeletonCard(hasImage: true, hasAction: false, subtitleLines: 2)),
+      ],
     );
   }
 }
@@ -227,6 +452,7 @@ class _HeroBanner extends StatelessWidget {
     required this.onPeriodChanged,
     required this.onCustom,
     required this.onRefresh,
+    required this.l10n,
   });
 
   final bool isDark;
@@ -235,19 +461,20 @@ class _HeroBanner extends StatelessWidget {
   final ValueChanged<String> onPeriodChanged;
   final VoidCallback onCustom;
   final VoidCallback onRefresh;
+  final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: isDark
               ? [AppColors.darkCard, AppColors.darkSurface]
-              : [const Color(0xFFE7F8F5), const Color(0xFFF6FCFB)],
+              : [Color(0xFFE7F8F5), Color(0xFFF6FCFB)],
         ),
         border: Border.all(
           color: isDark
@@ -264,18 +491,18 @@ class _HeroBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'مرحباً بك في نظام إدارة الصيدلية',
+                  l10n.welcomeTitle,
                   style: TextStyle(
                     fontSize: isMobile ? 18 : 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: DesignTokens.weightExtraBold,
                     color: isDark
                         ? AppColors.darkTextPrimary
                         : AppColors.midnightNavy,
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: DesignTokens.space2),
                 Text(
-                  'كل ما تحتاجه لإدارة صيدليتك بذكاء وكفاءة',
+                  l10n.welcomeSubtitle,
                   style: TextStyle(
                     fontSize: 13,
                     color: isDark
@@ -287,17 +514,17 @@ class _HeroBanner extends StatelessWidget {
             ),
           ),
           if (!isMobile) ...[
-            const SizedBox(width: 16),
+            SizedBox(width: 16),
             _PeriodDropdown(
               period: period,
               onChanged: onPeriodChanged,
               onCustom: onCustom,
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             IconButton(
               onPressed: onRefresh,
-              tooltip: 'تحديث',
-              icon: const Icon(Icons.refresh_rounded),
+              tooltip: l10n.refreshTooltip,
+              icon: Icon(LucideIcons.refreshCw, size: DesignTokens.iconMd),
             ),
           ],
         ],
@@ -321,10 +548,10 @@ class _PeriodDropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: DesignTokens.space3, vertical: DesignTokens.space1),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.pureWhite,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.borderLight,
         ),
@@ -334,7 +561,7 @@ class _PeriodDropdown extends StatelessWidget {
           value: ['today', 'week', 'month', 'custom'].contains(period)
               ? period
               : 'today',
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+          icon: Icon(LucideIcons.chevronDown, size: DesignTokens.iconSm),
           items: const [
             DropdownMenuItem(value: 'today', child: Text('اليوم')),
             DropdownMenuItem(value: 'week', child: Text('آخر 7 أيام')),
@@ -360,11 +587,13 @@ class _KpiGrid extends StatelessWidget {
     required this.data,
     required this.isMobile,
     required this.isDark,
+    required this.onKpiTap,
   });
 
   final Map<String, dynamic> data;
   final bool isMobile;
   final bool isDark;
+  final void Function(String) onKpiTap;
 
   @override
   Widget build(BuildContext context) {
@@ -372,36 +601,65 @@ class _KpiGrid extends StatelessWidget {
     final productsCount = asIntOr(data['products_count'], 0);
     final expectedProfit = asDoubleOr(data['expected_profit'], 0.0);
     final activeReservations = asIntOr(data['active_reservations'], 0);
+    final lowStock = asIntOr(data['low_stock_count'], 0);
+    final expiring = asIntOr(data['expiring_count'], 0);
 
     final cards = [
-      _KpiData(
+      _KpiCardData(
+        key: 'today_sales',
         title: 'مبيعات اليوم',
         value: formatCurrency(todaySales),
         trend: '+15%',
-        icon: Icons.shopping_cart_outlined,
+        icon: LucideIcons.shoppingCart,
         accent: AppColors.electricTeal,
         featuredOnMobile: true,
+        onTap: () => onKpiTap('today_sales'),
       ),
-      _KpiData(
+      _KpiCardData(
+        key: 'products_count',
         title: 'المنتجات',
         value: formatNumber(productsCount),
         trend: '+2%',
-        icon: Icons.inventory_2_outlined,
+        icon: LucideIcons.package,
         accent: AppColors.skyBlue,
+        onTap: () => onKpiTap('products_count'),
       ),
-      _KpiData(
+      _KpiCardData(
+        key: 'expected_profit',
         title: 'صافي الربح المتوقع',
         value: formatCurrency(expectedProfit),
         trend: '+8%',
-        icon: Icons.monetization_on_outlined,
+        icon: LucideIcons.trendingUp,
         accent: AppColors.warningAmber,
+        onTap: () => onKpiTap('expected_profit'),
       ),
-      _KpiData(
+      _KpiCardData(
+        key: 'active_reservations',
         title: 'الحجوزات النشطة',
         value: formatNumber(activeReservations),
         trend: '+12%',
-        icon: Icons.calendar_today_outlined,
+        icon: LucideIcons.calendarCheck,
         accent: AppColors.electricTeal,
+        onTap: () => onKpiTap('active_reservations'),
+      ),
+    ];
+
+    final alertCards = [
+      _AlertKpiCardData(
+        key: 'low_stock',
+        title: 'منخفض المخزون',
+        count: lowStock,
+        icon: LucideIcons.alertTriangle,
+        color: AppColors.warningAmber,
+        onTap: () => onKpiTap('low_stock'),
+      ),
+      _AlertKpiCardData(
+        key: 'expiring',
+        title: 'قرب انتهاء',
+        count: expiring,
+        icon: LucideIcons.clock,
+        color: AppColors.errorCoral,
+        onTap: () => onKpiTap('expiring'),
       ),
     ];
 
@@ -409,16 +667,24 @@ class _KpiGrid extends StatelessWidget {
       return Column(
         children: [
           _KpiCard(item: cards[0], isDark: isDark, featured: true),
-          const SizedBox(height: 12),
+          SizedBox(height: DesignTokens.space3),
           Row(
             children: [
               Expanded(child: _KpiCard(item: cards[1], isDark: isDark)),
-              const SizedBox(width: 12),
+              SizedBox(width: DesignTokens.space3),
               Expanded(child: _KpiCard(item: cards[3], isDark: isDark)),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: DesignTokens.space3),
           _KpiCard(item: cards[2], isDark: isDark),
+          SizedBox(height: DesignTokens.space3),
+          Row(
+            children: [
+              Expanded(child: _AlertKpiCard(item: alertCards[0], isDark: isDark)),
+              SizedBox(width: DesignTokens.space3),
+              Expanded(child: _AlertKpiCard(item: alertCards[1], isDark: isDark)),
+            ],
+          ),
         ],
       );
     }
@@ -427,29 +693,56 @@ class _KpiGrid extends StatelessWidget {
     for (int i = 0; i < cards.length; i++) {
       rowChildren.add(Expanded(child: _KpiCard(item: cards[i], isDark: isDark)));
       if (i < cards.length - 1) {
-        rowChildren.add(const SizedBox(width: 14));
+        rowChildren.add(SizedBox(width: DesignTokens.space3));
       }
     }
+    rowChildren.add(SizedBox(width: DesignTokens.space3));
+    rowChildren.add(Expanded(child: _AlertKpiCard(item: alertCards[0], isDark: isDark)));
+    rowChildren.add(SizedBox(width: DesignTokens.space3));
+    rowChildren.add(Expanded(child: _AlertKpiCard(item: alertCards[1], isDark: isDark)));
+
     return Row(children: rowChildren);
   }
 }
 
-class _KpiData {
-  const _KpiData({
+class _KpiCardData {
+  const _KpiCardData({
+    required this.key,
     required this.title,
     required this.value,
     required this.trend,
     required this.icon,
     required this.accent,
     this.featuredOnMobile = false,
+    required this.onTap,
   });
 
+  final String key;
   final String title;
   final String value;
   final String trend;
   final IconData icon;
   final Color accent;
   final bool featuredOnMobile;
+  final VoidCallback onTap;
+}
+
+class _AlertKpiCardData {
+  const _AlertKpiCardData({
+    required this.key,
+    required this.title,
+    required this.count,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String key;
+  final String title;
+  final int count;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
 }
 
 class _KpiCard extends StatelessWidget {
@@ -459,7 +752,7 @@ class _KpiCard extends StatelessWidget {
     this.featured = false,
   });
 
-  final _KpiData item;
+  final _KpiCardData item;
   final bool isDark;
   final bool featured;
 
@@ -475,86 +768,161 @@ class _KpiCard extends StatelessWidget {
         ? AppColors.pureWhite.withValues(alpha: 0.85)
         : (isDark ? AppColors.darkTextSecondary : AppColors.textSecondary);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: bg,
-        gradient: featured
-            ? const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [AppColors.electricTeal, AppColors.tealDark],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: featured
-              ? Colors.transparent
-              : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+    return InkWell(
+      onTap: item.onTap,
+      borderRadius: BorderRadius.circular(DesignTokens.cardRadius),
+      child: Container(
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
+        decoration: BoxDecoration(
+          color: bg,
+          gradient: featured
+              ? LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [AppColors.electricTeal, AppColors.tealDark],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(DesignTokens.cardRadius),
+          border: Border.all(
+            color: featured
+                ? Colors.transparent
+                : (isDark ? AppColors.darkBorder : AppColors.borderLight),
+          ),
+          boxShadow: DesignTokens.cardElevation,
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: featured
-                      ? AppColors.pureWhite.withValues(alpha: 0.18)
-                      : item.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  item.icon,
-                  size: 18,
-                  color: featured ? AppColors.pureWhite : item.accent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  item.title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: subColor,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(DesignTokens.space2),
+                  decoration: BoxDecoration(
+                    color: featured
+                        ? AppColors.pureWhite.withValues(alpha: 0.18)
+                        : item.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  child: Icon(
+                    item.icon,
+                    size: DesignTokens.iconMd,
+                    color: featured ? AppColors.pureWhite : item.accent,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            item.value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: textColor,
+                SizedBox(width: DesignTokens.space2),
+                Expanded(
+                  child: Text(
+                    item.title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: DesignTokens.weightSemiBold,
+                      color: subColor,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(
-                Icons.trending_up_rounded,
-                size: 15,
-                color: featured ? AppColors.pureWhite : AppColors.successGreen,
+            SizedBox(height: DesignTokens.space3),
+            Text(
+              item.value,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: DesignTokens.weightExtraBold,
+                color: textColor,
               ),
-              const SizedBox(width: 4),
-              Text(
-                item.trend,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+            ),
+            SizedBox(height: DesignTokens.space2),
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.trendingUp,
+                  size: 14,
                   color: featured ? AppColors.pureWhite : AppColors.successGreen,
                 ),
-              ),
-            ],
+                SizedBox(width: DesignTokens.space1),
+                Text(
+                  item.trend,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: DesignTokens.weightBold,
+                    color: featured ? AppColors.pureWhite : AppColors.successGreen,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AlertKpiCard extends StatelessWidget {
+  const _AlertKpiCard({
+    required this.item,
+    required this.isDark,
+  });
+
+  final _AlertKpiCardData item;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: item.onTap,
+      borderRadius: BorderRadius.circular(DesignTokens.cardRadius),
+      child: Container(
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
+        decoration: BoxDecoration(
+          color: isDark
+              ? item.color.withValues(alpha: 0.15)
+              : item.color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(DesignTokens.cardRadius),
+          border: Border.all(
+            color: item.color.withValues(alpha: 0.3),
           ),
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(item.icon, size: 18, color: item.color),
+                SizedBox(width: DesignTokens.space2),
+                Expanded(
+                  child: Text(
+                    item.title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: DesignTokens.weightSemiBold,
+                      color: item.color,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: DesignTokens.space3),
+            Text(
+              '${item.count}',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: DesignTokens.weightExtraBold,
+                color: item.color,
+              ),
+            ),
+            SizedBox(height: DesignTokens.space2),
+            Text(
+              item.count == 1 ? 'عنصر يحتاج إجراء' : 'عناصر تحتاج إجراء',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: DesignTokens.weightMedium,
+                color: item.color.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -581,7 +949,7 @@ class _ChartsAndAlertsSection extends StatelessWidget {
 
     final barCard = Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: WeeklySalesBarChart(
           thisWeek: _extractWeekData(weeklySales, 'this_week'),
           lastWeek: _extractWeekData(weeklySales, 'last_week'),
@@ -590,7 +958,7 @@ class _ChartsAndAlertsSection extends StatelessWidget {
     );
     final donutCard = Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: PaymentMethodsDonutChart(
           totalLabel: todaySalesShort,
           segments: _extractPaymentSegments(paymentMethods),
@@ -607,9 +975,9 @@ class _ChartsAndAlertsSection extends StatelessWidget {
       return Column(
         children: [
           alertsCard,
-          const SizedBox(height: 14),
+          SizedBox(height: DesignTokens.space3),
           barCard,
-          const SizedBox(height: 14),
+          SizedBox(height: DesignTokens.space3),
           donutCard,
         ],
       );
@@ -619,9 +987,9 @@ class _ChartsAndAlertsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(flex: 5, child: barCard),
-        const SizedBox(width: 14),
+        SizedBox(width: DesignTokens.space3),
         Expanded(flex: 3, child: donutCard),
-        const SizedBox(width: 14),
+        SizedBox(width: DesignTokens.space3),
         Expanded(flex: 3, child: alertsCard),
       ],
     );
@@ -684,41 +1052,49 @@ class _AlertsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.errorBgDark : AppColors.errorBgLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.errorCoral.withValues(alpha: 0.35),
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(LucideIcons.triangleAlert, color: AppColors.errorCoral, size: DesignTokens.iconMd),
+                SizedBox(width: DesignTokens.space2),
+                Text(
+                  'تنبيهات المخزون',
+                  style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 15),
+                ),
+                Spacer(),
+                if (lowStock > 0 || expiring > 0)
+                  TextButton.icon(
+                    onPressed: () => context.go('/inventory'),
+                    icon: Icon(LucideIcons.arrowLeft, size: DesignTokens.iconSm),
+                    label: Text('عرض الكل'),
+                  ),
+              ],
+            ),
+            SizedBox(height: DesignTokens.space3),
+            _AlertTile(
+              count: '$lowStock',
+              label: 'منتجات منخفضة المخزون',
+              color: AppColors.warningAmber,
+              icon: LucideIcons.alertTriangle,
+              isDark: isDark,
+              onTap: lowStock > 0 ? () => context.go('/inventory') : null,
+            ),
+            SizedBox(height: DesignTokens.space2),
+            _AlertTile(
+              count: '$expiring',
+              label: 'منتج منتهي الصلاحية قريباً',
+              color: AppColors.errorCoral,
+              icon: LucideIcons.clock,
+              isDark: isDark,
+              onTap: expiring > 0 ? () => context.go('/inventory') : null,
+            ),
+          ],
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(LucideIcons.triangleAlert, color: AppColors.errorCoral, size: 18),
-              SizedBox(width: 8),
-              Text(
-                'تنبيهات المخزون',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _AlertTile(
-            count: '$lowStock',
-            label: 'منتجات منخفضة المخزون',
-            isDark: isDark,
-          ),
-          const SizedBox(height: 10),
-          _AlertTile(
-            count: '$expiring',
-            label: 'منتج منتهي الصلاحية قريباً',
-            isDark: isDark,
-          ),
-        ],
       ),
     );
   }
@@ -728,40 +1104,65 @@ class _AlertTile extends StatelessWidget {
   const _AlertTile({
     required this.count,
     required this.label,
+    required this.color,
+    required this.icon,
     required this.isDark,
+    this.onTap,
   });
 
   final String count;
   final String label;
+  final Color color;
+  final IconData icon;
   final bool isDark;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.pureWhite,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Text(
-            count,
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
-              color: AppColors.errorCoral,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+      child: Container(
+        padding: EdgeInsets.all(DesignTokens.space3),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.pureWhite,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(DesignTokens.space2),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+              ),
+              child: Icon(icon, size: DesignTokens.iconMd, color: color),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            SizedBox(width: DesignTokens.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(fontSize: 13, fontWeight: DesignTokens.weightSemiBold),
+                  ),
+                  SizedBox(height: DesignTokens.space1),
+                  Text(
+                    '$count ${count == '1' ? 'عنصر' : 'عناصر'}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Icon(Icons.chevron_left_rounded, size: 18),
-        ],
+            if (onTap != null)
+              Icon(LucideIcons.chevronLeft, size: DesignTokens.iconMd, color: color),
+          ],
+        ),
       ),
     );
   }
@@ -793,7 +1194,7 @@ class _BottomSection extends StatelessWidget {
     final activitiesList = activities.isEmpty
         ? Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
+              padding: EdgeInsets.symmetric(vertical: DesignTokens.space6),
               child: Text(
                 'لا توجد أنشطة حديثة',
                 style: TextStyle(
@@ -815,28 +1216,34 @@ class _BottomSection extends StatelessWidget {
                     time: _formatTime(a['created_at'] as String? ?? ''),
                   ),
                 )
-                .expand((w) => [w, const Divider(height: 18)])
+                .expand((w) => [w, Divider(height: DesignTokens.space3, thickness: 1)])
                 .take(activities.take(5).length * 2 - 1)
                 .toList(),
           );
 
     final activitiesWidget = Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.history_rounded, size: 18, color: AppColors.electricTeal),
-                SizedBox(width: 8),
+                Icon(LucideIcons.history, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                SizedBox(width: DesignTokens.space2),
                 Text(
                   'آخر الأنشطة',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 15),
                 ),
+                Spacer(),
+                if (activities.isNotEmpty)
+                  TextButton(
+                    onPressed: () => context.go('/reports'),
+                    child: Text('عرض الكل'),
+                  ),
               ],
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: DesignTokens.space3),
             activitiesList,
           ],
         ),
@@ -851,41 +1258,41 @@ class _BottomSection extends StatelessWidget {
 
     final cashbox = Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Text(
+                Text(
                   'صندوق الكاشير',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 15),
                 ),
-                const Spacer(),
+                Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
                   decoration: BoxDecoration(
                     color: shiftStatusBg,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
                   ),
                   child: Text(
                     shiftStatusText,
                     style: TextStyle(
                       color: shiftStatusColor,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: DesignTokens.weightBold,
                       fontSize: 11,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: DesignTokens.space3),
             Text(
               formatCurrency(cashboxBalance),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 24, fontWeight: DesignTokens.weightExtraBold),
             ),
             if (isShiftOpen && shiftStartTime != null) ...[
-              const SizedBox(height: 6),
+              SizedBox(height: DesignTokens.space2),
               Text(
                 'منذ ${_formatDisplayTime(shiftStartTime!)}',
                 style: TextStyle(
@@ -896,17 +1303,18 @@ class _BottomSection extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 14),
+            SizedBox(height: DesignTokens.space3),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: FilledButton.icon(
                 onPressed: isShiftOpen ? onCloseShift : null,
-                style: ElevatedButton.styleFrom(
+                icon: Icon(LucideIcons.lock, size: DesignTokens.iconSm),
+                label: const Text('إغلاق الوردية'),
+                style: FilledButton.styleFrom(
                   backgroundColor: AppColors.midnightNavy,
                   foregroundColor: AppColors.pureWhite,
+                  padding: EdgeInsets.symmetric(vertical: DesignTokens.space3),
                 ),
-                icon: const Icon(Icons.lock_outline_rounded, size: 18),
-                label: const Text('إغلاق الوردية'),
               ),
             ),
           ],
@@ -915,15 +1323,15 @@ class _BottomSection extends StatelessWidget {
     );
 
     final promo = Container(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(DesignTokens.cardPadding),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isDark
               ? [AppColors.darkCard, AppColors.darkSurface]
-              : [const Color(0xFFE6F7F5), const Color(0xFFF4FBFA)],
+              : [Color(0xFFE6F7F5), Color(0xFFF4FBFA)],
         ),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.borderLight,
@@ -933,25 +1341,25 @@ class _BottomSection extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
             child: Image.asset(
               'assets/images/heart_pill_3d.jpg',
               height: 82,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.favorite_rounded,
+              errorBuilder: (_, _, _) => Icon(
+                LucideIcons.heart,
                 size: 54,
                 color: AppColors.electricTeal,
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          const Text(
+          SizedBox(height: DesignTokens.space3),
+          Text(
             'صحة أفضل .. لحياة أجمل',
             textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 14),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: DesignTokens.space1),
           Text(
             'مع صيدليتك الذكية',
             style: TextStyle(
@@ -969,9 +1377,9 @@ class _BottomSection extends StatelessWidget {
       return Column(
         children: [
           cashbox,
-          const SizedBox(height: 14),
+          SizedBox(height: DesignTokens.space3),
           activitiesWidget,
-          const SizedBox(height: 14),
+          SizedBox(height: DesignTokens.space3),
           promo,
         ],
       );
@@ -981,9 +1389,9 @@ class _BottomSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(flex: 5, child: activitiesWidget),
-        const SizedBox(width: 14),
+        SizedBox(width: DesignTokens.space3),
         Expanded(flex: 3, child: cashbox),
-        const SizedBox(width: 14),
+        SizedBox(width: DesignTokens.space3),
         Expanded(flex: 3, child: promo),
       ],
     );
@@ -992,18 +1400,18 @@ class _BottomSection extends StatelessWidget {
   IconData _iconForActivity(String type) {
     switch (type) {
       case 'sale':
-        return Icons.shopping_cart_outlined;
+        return LucideIcons.shoppingCart;
       case 'reservation':
-        return Icons.calendar_today_outlined;
+        return LucideIcons.calendarCheck;
       case 'purchase':
       case 'receive':
-        return Icons.local_shipping_outlined;
+        return LucideIcons.truck;
       case 'return':
-        return Icons.assignment_return_outlined;
+        return LucideIcons.rotateCcw;
       case 'adjustment':
-        return Icons.inventory_outlined;
+        return LucideIcons.minusCircle;
       default:
-        return Icons.info_outline;
+        return LucideIcons.info;
     }
   }
 
@@ -1051,17 +1459,24 @@ class _ActivityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 17, color: AppColors.electricTeal),
-        const SizedBox(width: 10),
+        Container(
+          padding: EdgeInsets.all(DesignTokens.space1),
+          decoration: BoxDecoration(
+            color: AppColors.electricTeal.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+          ),
+          child: Icon(icon, size: 16, color: AppColors.electricTeal),
+        ),
+        SizedBox(width: DesignTokens.space2),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 13, fontWeight: DesignTokens.weightSemiBold),
           ),
         ),
         Text(
           time,
-          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -1079,30 +1494,40 @@ class _OwnerCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.business_rounded, color: AppColors.electricTeal),
-                const SizedBox(width: 12),
+                Container(
+                  padding: EdgeInsets.all(DesignTokens.space2),
+                  decoration: BoxDecoration(
+                    color: AppColors.electricTeal.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                  ),
+                  child: Icon(LucideIcons.building2, color: AppColors.electricTeal, size: DesignTokens.iconMd),
+                ),
+                SizedBox(width: DesignTokens.space3),
                 Expanded(
                   child: Text(
                     'ملخص المالك — الفروع النشطة: ${asIntOr(ownerData['branches_count'], 1)}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: TextStyle(fontWeight: DesignTokens.weightBold),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: DesignTokens.space3),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () => context.go('/branches'),
-                icon: const Icon(Icons.storefront_outlined, size: 18),
+                icon: Icon(LucideIcons.store, size: DesignTokens.iconSm),
                 label: Text(l10n.branchesTitle),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: DesignTokens.space3),
+                ),
               ),
             ),
           ],
