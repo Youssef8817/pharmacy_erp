@@ -107,7 +107,7 @@ class _PosScreenState extends State<PosScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('حذف'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -618,6 +618,7 @@ class _DrugSearchResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     Color statusColor;
     IconData statusIcon;
     String statusLabel;
@@ -625,15 +626,15 @@ class _DrugSearchResultTile extends StatelessWidget {
     if (isOutOfStock) {
       statusColor = AppColors.errorCoral;
       statusIcon = LucideIcons.xCircle;
-      statusLabel = 'نفد المخزون';
+      statusLabel = l10n.statusOutOfStock;
     } else if (isLowStock) {
       statusColor = AppColors.warningAmber;
       statusIcon = LucideIcons.alertTriangle;
-      statusLabel = 'مخزون منخفض ($availableQty)';
+      statusLabel = '${l10n.statusLowStock} ($availableQty)';
     } else {
       statusColor = AppColors.successGreen;
       statusIcon = LucideIcons.checkCircle2;
-      statusLabel = 'متاح ($availableQty)';
+      statusLabel = '${l10n.statusAvailable} ($availableQty)';
     }
 
     return InkWell(
@@ -814,8 +815,10 @@ class _CartSection extends StatelessWidget {
                           color: AppColors.electricTeal.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
                         ),
-                        child: Text(
-                          '${cart.items.length} ${cart.items.length == 1 ? 'صنف' : 'أصناف'}',
+                            child: Text(
+                            cart.items.length == 1
+                                ? l10n.cartItemCountOne(cart.items.length)
+                                : l10n.cartItemCountOther(cart.items.length),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: DesignTokens.weightSemiBold,
@@ -1450,15 +1453,15 @@ class _ShiftBanner extends StatelessWidget {
               children: [
                 Icon(LucideIcons.lock, size: DesignTokens.iconMd, color: AppColors.errorCoral),
                 SizedBox(width: DesignTokens.space2),
-                Expanded(
-                  child: Text(
-                    'لا يوجد شفت مفتوح — لا يمكن إتمام مبيعات نقدية',
-                    style: TextStyle(
-                      color: AppColors.errorCoral,
-                      fontWeight: DesignTokens.weightSemiBold,
+                  Expanded(
+                    child: Text(
+                      l10n.noOpenShiftMessage,
+                      style: TextStyle(
+                        color: AppColors.errorCoral,
+                        fontWeight: DesignTokens.weightSemiBold,
+                      ),
                     ),
                   ),
-                ),
                 if (onOpenCashbox != null)
                   TextButton(
                     onPressed: onOpenCashbox,

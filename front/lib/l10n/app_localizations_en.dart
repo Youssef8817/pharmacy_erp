@@ -461,4 +461,210 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alerts => 'Alerts';
+
+  @override
+  String get deleteItem => 'Delete';
+
+  @override
+  String get statusOutOfStock => 'Out of stock';
+
+  @override
+  String statusLowStock(Object qty) {
+    return 'Low stock ($qty)';
+  }
+
+  @override
+  String statusAvailable(Object qty) {
+    return 'Available ($qty)';
+  }
+
+  @override
+  String cartItemCountOne(Object count) {
+    return '$count item';
+  }
+
+  @override
+  String cartItemCountOther(Object count) {
+    return '$count items';
+  }
+
+  @override
+  String get noOpenShiftMessage => 'No open shift — cash sales not available';
+
+  @override
+  String get tabSalesToday => 'Sales Today';
+
+  @override
+  String get tabSalesMonth => 'Sales This Month';
+
+  @override
+  String get tabLowStock => 'Low Stock';
+
+  @override
+  String get tabNearExpiry => 'Near Expiry';
+
+  @override
+  String get tabTopSelling => 'Top Selling';
+
+  @override
+  String get tabItemMovement => 'Item Movement';
+
+  @override
+  String get copiedClipboard => 'Copied to clipboard';
+
+  @override
+  String copyFailed(Object error) {
+    return 'Copy failed: $error';
+  }
+
+  @override
+  String get copyCsv => 'Copy CSV';
+
+  @override
+  String get noLowStock => 'No low stock';
+
+  @override
+  String get enterItemIdLoad =>
+      'Enter item ID and press Load to view item movement';
+
+  @override
+  String expiryQty(Object expiry, Object qty) {
+    return 'Expiry: $expiry · Qty: $qty';
+  }
+
+  @override
+  String get shiftClosedSuccess => 'Shift closed successfully';
+
+  @override
+  String errorPrefix(Object error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get closeShift => 'Close Shift';
+
+  @override
+  String get confirmCloseShift => 'Confirm Close';
+
+  @override
+  String get errorLoading => 'Error loading';
+
+  @override
+  String get inventoryAlerts => 'Inventory Alerts';
+
+  @override
+  String get noRecentActivities => 'No recent activities';
+
+  @override
+  String get recentActivities => 'Recent Activities';
+
+  @override
+  String get promoTitle => 'Better health .. for a better life';
+
+  @override
+  String get promoSubtitle => 'With your smart pharmacy';
+
+  @override
+  String get ownerSummary => 'Owner Summary';
+
+  @override
+  String get statusInactive => 'Inactive';
+
+  @override
+  String get statusActive => 'Active';
+
+  @override
+  String get availableCurrently => 'Currently available';
+
+  @override
+  String batchQty(Object batch, Object qty) {
+    return 'Batch $batch — Qty: $qty';
+  }
+
+  @override
+  String get deleteProduct => 'Delete Product';
+
+  @override
+  String availableQty(Object inactive, Object qty) {
+    return 'Available: $qty$inactive';
+  }
+
+  @override
+  String invoiceTotal(Object id, Object status, Object total) {
+    return 'Invoice #$id · Total: $total · Status: $status';
+  }
+
+  @override
+  String get selectPurchaseInvoice =>
+      'Select a purchase invoice to view its items';
+
+  @override
+  String get dailySalesReport => 'Daily Sales Report';
+
+  @override
+  String get saveSchedule => 'Save Schedule';
+
+  @override
+  String scheduleSaved(Object name) {
+    return 'Report schedule saved: $name';
+  }
+
+  @override
+  String get scheduleDeleted => 'Scheduled report deleted';
+
+  @override
+  String get statusColon => 'Status: ';
+
+  @override
+  String get userInitialsDefault => 'AE';
+
+  @override
+  String get offlineIndicator => 'Offline — changes will sync when reconnected';
+
+  @override
+  String get onlineIndicator => 'Online';
+
+  @override
+  String get pullToRefresh => 'Pull to refresh';
+
+  @override
+  String get nearExpiryExpired => 'Expired';
+
+  @override
+  String nearExpiryCritical(Object days) {
+    return 'Expires in $days days';
+  }
+
+  @override
+  String nearExpirySafe(Object days) {
+    return '$days days left';
+  }
+
+  @override
+  String batchDrugTitle(Object batch, Object id) {
+    return 'Drug $id · Batch $batch';
+  }
+
+  @override
+  String batchExpirySubtitle(Object expiry, Object qty) {
+    return 'Expires: $expiry · Qty: $qty';
+  }
+
+  @override
+  String get notSpecified => 'Not specified';
+
+  @override
+  String get kpiProductsCount => 'Products Count';
+
+  @override
+  String get kpiExpectedProfit => 'Expected Profit';
+
+  @override
+  String get kpiActiveReservations => 'Active Reservations';
+
+  @override
+  String get alertItemNeedsAction => 'Item needs action';
+
+  @override
+  String get alertItemsNeedAction => 'Items need action';
 }

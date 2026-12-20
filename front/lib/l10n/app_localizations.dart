@@ -997,6 +997,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alerts'**
   String get alerts;
+
+  /// No description provided for @deleteItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteItem;
+
+  /// No description provided for @statusOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get statusOutOfStock;
+
+  /// No description provided for @statusLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock ({qty})'**
+  String statusLowStock(Object qty);
+
+  /// No description provided for @statusAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available ({qty})'**
+  String statusAvailable(Object qty);
+
+  /// No description provided for @cartItemCountOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} item'**
+  String cartItemCountOne(Object count);
+
+  /// No description provided for @cartItemCountOther.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String cartItemCountOther(Object count);
+
+  /// No description provided for @noOpenShiftMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No open shift — cash sales not available'**
+  String get noOpenShiftMessage;
+
+  /// No description provided for @tabSalesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Today'**
+  String get tabSalesToday;
+
+  /// No description provided for @tabSalesMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales This Month'**
+  String get tabSalesMonth;
+
+  /// No description provided for @tabLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Stock'**
+  String get tabLowStock;
+
+  /// No description provided for @tabNearExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Near Expiry'**
+  String get tabNearExpiry;
+
+  /// No description provided for @tabTopSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Selling'**
+  String get tabTopSelling;
+
+  /// No description provided for @tabItemMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Item Movement'**
+  String get tabItemMovement;
+
+  /// No description provided for @copiedClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copiedClipboard;
+
+  /// No description provided for @copyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy failed: {error}'**
+  String copyFailed(Object error);
+
+  /// No description provided for @copyCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy CSV'**
+  String get copyCsv;
+
+  /// No description provided for @noLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'No low stock'**
+  String get noLowStock;
+
+  /// No description provided for @enterItemIdLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter item ID and press Load to view item movement'**
+  String get enterItemIdLoad;
+
+  /// No description provided for @expiryQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry: {expiry} · Qty: {qty}'**
+  String expiryQty(Object expiry, Object qty);
+
+  /// No description provided for @shiftClosedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift closed successfully'**
+  String get shiftClosedSuccess;
+
+  /// No description provided for @errorPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String errorPrefix(Object error);
+
+  /// No description provided for @closeShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Shift'**
+  String get closeShift;
+
+  /// No description provided for @confirmCloseShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Close'**
+  String get confirmCloseShift;
+
+  /// No description provided for @errorLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading'**
+  String get errorLoading;
+
+  /// No description provided for @inventoryAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory Alerts'**
+  String get inventoryAlerts;
+
+  /// No description provided for @noRecentActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent activities'**
+  String get noRecentActivities;
+
+  /// No description provided for @recentActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Activities'**
+  String get recentActivities;
+
+  /// No description provided for @promoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Better health .. for a better life'**
+  String get promoTitle;
+
+  /// No description provided for @promoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'With your smart pharmacy'**
+  String get promoSubtitle;
+
+  /// No description provided for @ownerSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner Summary'**
+  String get ownerSummary;
+
+  /// No description provided for @statusInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get statusInactive;
+
+  /// No description provided for @statusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get statusActive;
+
+  /// No description provided for @availableCurrently.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently available'**
+  String get availableCurrently;
+
+  /// No description provided for @batchQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch {batch} — Qty: {qty}'**
+  String batchQty(Object batch, Object qty);
+
+  /// No description provided for @deleteProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Product'**
+  String get deleteProduct;
+
+  /// No description provided for @availableQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Available: {qty}{inactive}'**
+  String availableQty(Object inactive, Object qty);
+
+  /// No description provided for @invoiceTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice #{id} · Total: {total} · Status: {status}'**
+  String invoiceTotal(Object id, Object status, Object total);
+
+  /// No description provided for @selectPurchaseInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a purchase invoice to view its items'**
+  String get selectPurchaseInvoice;
+
+  /// No description provided for @dailySalesReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Sales Report'**
+  String get dailySalesReport;
+
+  /// No description provided for @saveSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Schedule'**
+  String get saveSchedule;
+
+  /// No description provided for @scheduleSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Report schedule saved: {name}'**
+  String scheduleSaved(Object name);
+
+  /// No description provided for @scheduleDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled report deleted'**
+  String get scheduleDeleted;
+
+  /// No description provided for @statusColon.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: '**
+  String get statusColon;
+
+  /// No description provided for @userInitialsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'AE'**
+  String get userInitialsDefault;
+
+  /// No description provided for @offlineIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — changes will sync when reconnected'**
+  String get offlineIndicator;
+
+  /// No description provided for @onlineIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get onlineIndicator;
+
+  /// No description provided for @pullToRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull to refresh'**
+  String get pullToRefresh;
+
+  /// No description provided for @nearExpiryExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get nearExpiryExpired;
+
+  /// No description provided for @nearExpiryCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {days} days'**
+  String nearExpiryCritical(Object days);
+
+  /// No description provided for @nearExpirySafe.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days left'**
+  String nearExpirySafe(Object days);
+
+  /// No description provided for @batchDrugTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drug {id} · Batch {batch}'**
+  String batchDrugTitle(Object batch, Object id);
+
+  /// No description provided for @batchExpirySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires: {expiry} · Qty: {qty}'**
+  String batchExpirySubtitle(Object expiry, Object qty);
+
+  /// No description provided for @notSpecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get notSpecified;
+
+  /// No description provided for @kpiProductsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Products Count'**
+  String get kpiProductsCount;
+
+  /// No description provided for @kpiExpectedProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Profit'**
+  String get kpiExpectedProfit;
+
+  /// No description provided for @kpiActiveReservations.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Reservations'**
+  String get kpiActiveReservations;
+
+  /// No description provided for @alertItemNeedsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Item needs action'**
+  String get alertItemNeedsAction;
+
+  /// No description provided for @alertItemsNeedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Items need action'**
+  String get alertItemsNeedAction;
 }
 
 class _AppLocalizationsDelegate

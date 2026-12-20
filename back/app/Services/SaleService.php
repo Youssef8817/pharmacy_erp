@@ -61,6 +61,7 @@ class SaleService
             $subtotal = 0;
             $cogs = 0;
             $drugIds = [];
+            $drugs = Drug::whereIn('id', array_column($items, 'drug_id'))->get()->keyBy('id');
 
             foreach ($items as $item) {
                 $drugId = $item['drug_id'];
@@ -71,7 +72,10 @@ class SaleService
                 }
 
                 $batches = $this->fefo->pickBatches($pharmacyId, $drugId, $qty);
-                $drug = Drug::findOrFail($drugId);
+                $drug = $drugs[$drugId] ?? null;
+                if (! $drug) {
+                    throw ValidationException::withMessages(['items.*.drug_id' => 'Drug not found.']);
+                }
                 $unitPrice = (float) $drug->price;
 
                 foreach ($batches as $batchTake) {

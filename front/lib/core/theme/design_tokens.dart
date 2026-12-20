@@ -94,6 +94,7 @@ class DesignTokens {
   // TYPOGRAPHY SCALE
   // ===========================================================================
   static const String fontFamily = 'Arial';
+  static const String fontFamilyArabic = 'Cairo';
   static const String fontFamilyMono = 'monospace';
 
   // Font weights
@@ -289,6 +290,13 @@ class DesignTokens {
     required Color color,
     double width = borderWidthThin,
   }) => BorderSide(color: color, width: width);
+
+  // ===========================================================================
+  // ACCESSIBILITY
+  // ===========================================================================
+  static const double touchTargetMin = 48.0; // WCAG AA minimum touch target
+  static const double touchTargetComfortable = 56.0;
+  static const double iconButtonSize = 48.0;
 
   // ===========================================================================
   // ICON SIZES

@@ -17,6 +17,7 @@ import 'package:front/features/catalog/cubit/drugs_cubit.dart';
 import 'package:front/features/catalog/cubit/pharmacies_cubit.dart';
 import 'package:front/features/catalog/data/repositories/availability_repository.dart';
 import 'package:front/features/catalog/data/repositories/drug_repository.dart';
+import 'package:front/features/catalog/data/repositories/pharma_finder_repository.dart';
 import 'package:front/features/catalog/data/repositories/pharmacy_repository.dart';
 import 'package:front/features/inventory/cubit/purchases_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_adjustments_cubit.dart';
@@ -24,11 +25,7 @@ import 'package:front/features/inventory/cubit/stock_batches_cubit.dart';
 import 'package:front/features/inventory/data/repositories/purchase_repository.dart';
 import 'package:front/features/inventory/data/repositories/stock_adjustment_repository.dart';
 import 'package:front/features/inventory/data/repositories/stock_batch_repository.dart';
-import 'package:front/features/catalog/data/repositories/pharma_finder_repository.dart';
 import 'package:front/features/pharma_finder/cubit/pharma_finder_cubit.dart';
-import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
-import 'package:front/features/saas_ops/cubit/shift_cubit.dart';
-import 'package:front/features/saas_ops/data/saas_repository.dart';
 import 'package:front/features/pos/cubit/cart_cubit.dart';
 import 'package:front/features/pos/cubit/reservations_cubit.dart';
 import 'package:front/features/pos/cubit/sales_cubit.dart';
@@ -37,11 +34,12 @@ import 'package:front/features/pos/data/repositories/sale_repository.dart';
 import 'package:front/features/reports/cubit/reports_cubit.dart';
 import 'package:front/features/reports/data/repositories/report_repository.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
+import 'package:front/features/saas_ops/cubit/shift_cubit.dart';
 import 'package:front/features/saas_ops/data/saas_repository.dart';
 import 'package:front/features/sync/data/offline_queue_service.dart';
+import 'package:front/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:front/l10n/app_localizations.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 

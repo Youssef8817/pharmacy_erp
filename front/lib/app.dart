@@ -411,56 +411,6 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  List<NavigationDestination> _destinations(AppLocalizations l10n) => [
-    NavigationDestination(
-      icon: const Icon(LucideIcons.layoutDashboard, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(
-        LucideIcons.layoutDashboard,
-        size: DesignTokens.iconMd,
-      ),
-      label: l10n.navDashboard,
-    ),
-    NavigationDestination(
-      icon: const Icon(LucideIcons.shoppingCart, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(
-        LucideIcons.shoppingCart,
-        size: DesignTokens.iconMd,
-      ),
-      label: l10n.navPos,
-    ),
-    NavigationDestination(
-      icon: const Icon(LucideIcons.package, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(LucideIcons.package, size: DesignTokens.iconMd),
-      label: l10n.navInventory,
-    ),
-    NavigationDestination(
-      icon: const Icon(LucideIcons.calendarCheck, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(
-        LucideIcons.calendarCheck,
-        size: DesignTokens.iconMd,
-      ),
-      label: l10n.navReservations,
-    ),
-    NavigationDestination(
-      icon: const Icon(LucideIcons.chartColumn, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(
-        LucideIcons.chartColumn,
-        size: DesignTokens.iconMd,
-      ),
-      label: l10n.navReports,
-    ),
-    NavigationDestination(
-      icon: const Icon(LucideIcons.users, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(LucideIcons.users, size: DesignTokens.iconMd),
-      label: l10n.navUsers,
-    ),
-    NavigationDestination(
-      icon: const Icon(LucideIcons.settings, size: DesignTokens.iconMd),
-      selectedIcon: const Icon(LucideIcons.settings, size: DesignTokens.iconMd),
-      label: l10n.navSettings,
-    ),
-  ];
-
   List<NavigationRailDestination> _railDestinations(
     AppLocalizations l10n,
     AuthState authState,
@@ -522,29 +472,6 @@ class _HomeShellState extends State<HomeShell> {
         );
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final trailing = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: isDark ? l10n.lightMode : l10n.darkMode,
-              icon: Icon(
-                isDark ? LucideIcons.sun : LucideIcons.moon,
-                size: DesignTokens.iconMd,
-              ),
-              onPressed: () => AppThemeScope.toggle(context),
-            ),
-            IconButton(
-              tooltip: l10n.changeLanguage,
-              icon: const Icon(LucideIcons.globe, size: DesignTokens.iconMd),
-              onPressed: () => AppLocaleScope.toggle(context),
-            ),
-            IconButton(
-              tooltip: l10n.logout,
-              icon: const Icon(LucideIcons.logOut, size: DesignTokens.iconMd),
-              onPressed: () => context.read<AuthCubit>().logout(),
-            ),
-          ],
-        );
 
         if (isMobile) {
           return Scaffold(
@@ -558,31 +485,33 @@ class _HomeShellState extends State<HomeShell> {
         }
 
         return Scaffold(
-          body: Row(
+          body: Column(
             children: [
-              NavigationRail(
-                selectedIndex: _index,
-                onDestinationSelected: (i) => _selectTab(i, authState),
-                labelType: NavigationRailLabelType.all,
-                leading: const Padding(
-                  padding: EdgeInsets.only(top: DesignTokens.space4),
-                  child: PharmaLogo(size: 32),
-                ),
-                trailing: Expanded(
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: DesignTokens.space4,
-                      ),
-                      child: trailing,
-                    ),
-                  ),
-                ),
-                destinations: railDestinations,
+              _DesktopTopBar(
+                isDark: isDark,
+                onToggleTheme: () => AppThemeScope.toggle(context),
+                onToggleLocale: () => AppLocaleScope.toggle(context),
+                onLogout: () => context.read<AuthCubit>().logout(),
+                onSearchTap: () => context.go('/search-insights'),
               ),
-              const VerticalDivider(thickness: 1, width: 1),
-              Expanded(child: shortcuts),
+              Expanded(
+                child: Row(
+                  children: [
+                    NavigationRail(
+                      selectedIndex: _index,
+                      onDestinationSelected: (i) => _selectTab(i, authState),
+                      labelType: NavigationRailLabelType.all,
+                      leading: const Padding(
+                        padding: EdgeInsets.only(top: DesignTokens.space4),
+                        child: PharmaLogo(size: 32),
+                      ),
+                      destinations: railDestinations,
+                    ),
+                    const VerticalDivider(thickness: 1, width: 1),
+                    Expanded(child: shortcuts),
+                  ],
+                ),
+              ),
             ],
           ),
         );

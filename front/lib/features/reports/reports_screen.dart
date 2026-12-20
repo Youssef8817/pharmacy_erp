@@ -22,15 +22,6 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen> {
   final _drugIdController = TextEditingController();
 
-  static const _tabs = [
-    ('sales_today', LucideIcons.shoppingCart, 'مبيعات اليوم'),
-    ('sales_month', LucideIcons.calendar, 'مبيعات الشهر'),
-    ('low_stock', LucideIcons.alertTriangle, 'مخزون منخفض'),
-    ('near_expiry', LucideIcons.clock, 'قرب انتهاء'),
-    ('top_selling', LucideIcons.trendingUp, 'الأكثر مبيعاً'),
-    ('item_movement', LucideIcons.activity, 'حركة صنف'),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -46,17 +37,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _copyToClipboard(String text) async {
+    final l10n = AppLocalizations.of(context);
     try {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم نسخ البيانات إلى الحافظة')),
+          SnackBar(content: Text(l10n.copiedClipboard)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل النسخ: $e')),
+          SnackBar(content: Text('${l10n.copyFailed}: $e')),
         );
       }
     }
@@ -184,7 +176,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: FilledButton.icon(
                 onPressed: () => _copySalesCsv(sales),
                 icon: Icon(LucideIcons.copy, size: DesignTokens.iconSm),
-                label: Text('نسخ CSV'),
+                label: Text(l10n.copyCsv),
                 style: FilledButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: DesignTokens.space2),
                 ),
@@ -213,7 +205,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget _buildLowStockList(BuildContext context, List<dynamic> items, AppLocalizations l10n) {
     if (items.isEmpty) {
       return EmptyState.noData(
-        title: 'لا يوجد مخزون منخفض',
+        title: l10n.noLowStock,
         message: 'جميع المنتجات تتوفر بكميات كافية',
       );
     }
@@ -234,7 +226,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: FilledButton.icon(
                 onPressed: () => _copyToClipboard(_buildLowStockCsv(items)),
                 icon: Icon(LucideIcons.copy, size: DesignTokens.iconSm),
-                label: Text('نسخ CSV'),
+                label: Text(l10n.copyCsv),
               ),
             ),
           ],
@@ -273,7 +265,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: FilledButton.icon(
                 onPressed: () => _copyToClipboard(_buildNearExpiryCsv(batches)),
                 icon: Icon(LucideIcons.copy, size: DesignTokens.iconSm),
-                label: Text('نسخ CSV'),
+                label: Text(l10n.copyCsv),
               ),
             ),
           ],
@@ -312,7 +304,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: FilledButton.icon(
                 onPressed: () => _copyToClipboard(_buildTopSellingCsv(items)),
                 icon: Icon(LucideIcons.copy, size: DesignTokens.iconSm),
-                label: Text('نسخ CSV'),
+                label: Text(l10n.copyCsv),
               ),
             ),
           ],
@@ -374,7 +366,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (state.movements.isEmpty) {
       return EmptyState.noData(
         title: 'لا توجد حركات',
-        message: 'أدخل معرف الصنف واضغط تحميل لعرض حركة الصنف',
+        message: l10n.enterItemIdLoad,
       );
     }
     return ListView(
@@ -394,7 +386,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: FilledButton.icon(
                 onPressed: () => _copyToClipboard(_buildMovementsCsv(state.movements)),
                 icon: Icon(LucideIcons.copy, size: DesignTokens.iconSm),
-                label: Text('نسخ CSV'),
+                label: Text(l10n.copyCsv),
               ),
             ),
           ],
@@ -413,9 +405,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isMobile = MediaQuery.sizeOf(context).width < DesignTokens.breakpointTablet;
+    final tabs = [
+      ('sales_today', LucideIcons.shoppingCart, l10n.salesToday),
+      ('sales_month', LucideIcons.calendar, l10n.salesThisMonth),
+      ('low_stock', LucideIcons.alertTriangle, l10n.lowStockTitle),
+      ('near_expiry', LucideIcons.clock, l10n.nearExpiryTitle),
+      ('top_selling', LucideIcons.trendingUp, l10n.topSellingTitle),
+      ('item_movement', LucideIcons.activity, l10n.itemMovementTitle),
+    ];
 
     return DefaultTabController(
-      length: _tabs.length,
+      length: tabs.length,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.reportsTitle),
@@ -437,7 +437,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 dividerColor: Colors.transparent,
                 labelStyle: TextStyle(fontWeight: DesignTokens.weightSemiBold, fontSize: 12),
                 unselectedLabelStyle: TextStyle(fontWeight: DesignTokens.weightMedium, fontSize: 12),
-                tabs: _tabs.map((tab) {
+                tabs: tabs.map((tab) {
                   return Tab(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -709,6 +709,7 @@ class _NearExpiryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final expiryDate = batch.expiryDate != null ? DateTime.tryParse(batch.expiryDate!) : null;
     final daysLeft = expiryDate != null ? expiryDate.difference(DateTime.now()).inDays : 0;
@@ -722,15 +723,15 @@ class _NearExpiryTile extends StatelessWidget {
     if (isExpired) {
       statusColor = AppColors.errorCoral;
       statusIcon = LucideIcons.alertCircle;
-      statusLabel = 'منتهية';
+      statusLabel = l10n.nearExpiryExpired;
     } else if (isCritical) {
       statusColor = AppColors.warningAmber;
       statusIcon = LucideIcons.clock;
-      statusLabel = 'قريبة ($daysLeft يوم)';
+      statusLabel = l10n.nearExpiryCritical(daysLeft);
     } else {
       statusColor = AppColors.successGreen;
       statusIcon = LucideIcons.checkCircle2;
-      statusLabel = 'آمنة ($daysLeft يوم)';
+      statusLabel = l10n.nearExpirySafe(daysLeft);
     }
 
     return ListTile(
@@ -744,11 +745,11 @@ class _NearExpiryTile extends StatelessWidget {
         child: Icon(statusIcon, color: statusColor, size: DesignTokens.iconMd),
       ),
       title: Text(
-        'دواء #${batch.drugId} · تشغيلة: ${batch.batchNo}',
+        l10n.batchDrugTitle(batch.batchNo, batch.drugId),
         style: TextStyle(fontWeight: DesignTokens.weightSemiBold),
       ),
       subtitle: Text(
-        'انتهاء: ${batch.expiryDate ?? 'غير محدد'} · الكمية: ${batch.qty}',
+        l10n.batchExpirySubtitle(batch.expiryDate ?? l10n.notSpecified, batch.qty),
         style: TextStyle(
           fontSize: 12,
           color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,

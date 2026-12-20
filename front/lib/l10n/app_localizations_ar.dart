@@ -460,4 +460,210 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alerts => 'التنبيهات';
+
+  @override
+  String get deleteItem => 'حذف';
+
+  @override
+  String get statusOutOfStock => 'غير متوفر في المخزون';
+
+  @override
+  String statusLowStock(Object qty) {
+    return 'مخزون منخفض ($qty)';
+  }
+
+  @override
+  String statusAvailable(Object qty) {
+    return 'متاح ($qty)';
+  }
+
+  @override
+  String cartItemCountOne(Object count) {
+    return '$count صنف';
+  }
+
+  @override
+  String cartItemCountOther(Object count) {
+    return '$count أصناف';
+  }
+
+  @override
+  String get noOpenShiftMessage =>
+      'لا يوجد شفت مفتوح — لا يمكن إتمام مبيعات نقدية';
+
+  @override
+  String get tabSalesToday => 'مبيعات اليوم';
+
+  @override
+  String get tabSalesMonth => 'مبيعات هذا الشهر';
+
+  @override
+  String get tabLowStock => 'مخزون منخفض';
+
+  @override
+  String get tabNearExpiry => 'قرب انتهاء';
+
+  @override
+  String get tabTopSelling => 'الأكثر مبيعاً';
+
+  @override
+  String get tabItemMovement => 'حركة الصنف';
+
+  @override
+  String get copiedClipboard => 'تم النسخ إلى الحافظة';
+
+  @override
+  String copyFailed(Object error) {
+    return 'فشل النسخ: $error';
+  }
+
+  @override
+  String get copyCsv => 'نسخ CSV';
+
+  @override
+  String get noLowStock => 'لا يوجد مخزون منخفض';
+
+  @override
+  String get enterItemIdLoad => 'أدخل معرف الصنف واضغط تحميل لعرض حركة الصنف';
+
+  @override
+  String expiryQty(Object expiry, Object qty) {
+    return 'انتهاء: $expiry · الكمية: $qty';
+  }
+
+  @override
+  String get shiftClosedSuccess => 'تم إغلاق الوردية بنجاح';
+
+  @override
+  String errorPrefix(Object error) {
+    return 'خطأ: $error';
+  }
+
+  @override
+  String get closeShift => 'إغلاق الوردية';
+
+  @override
+  String get confirmCloseShift => 'تأكيد الإغلاق';
+
+  @override
+  String get errorLoading => 'خطأ في التحميل';
+
+  @override
+  String get inventoryAlerts => 'تنبيهات المخزون';
+
+  @override
+  String get noRecentActivities => 'لا توجد أنشطة حديثة';
+
+  @override
+  String get recentActivities => 'آخر الأنشطة';
+
+  @override
+  String get promoTitle => 'صحة أفضل .. لحياة أجمل';
+
+  @override
+  String get promoSubtitle => 'مع صيدليتك الذكية';
+
+  @override
+  String get ownerSummary => 'ملخص المالك';
+
+  @override
+  String get statusInactive => 'غير فعال';
+
+  @override
+  String get statusActive => 'فعال';
+
+  @override
+  String get availableCurrently => 'المتاح حالياً';
+
+  @override
+  String batchQty(Object batch, Object qty) {
+    return 'تشغيلة $batch — الكمية: $qty';
+  }
+
+  @override
+  String get deleteProduct => 'حذف المنتج';
+
+  @override
+  String availableQty(Object inactive, Object qty) {
+    return 'متاح: $qty$inactive';
+  }
+
+  @override
+  String invoiceTotal(Object id, Object status, Object total) {
+    return 'فاتورة #$id · الإجمالي: $total · الحالة: $status';
+  }
+
+  @override
+  String get selectPurchaseInvoice => 'اختر فاتورة الشراء لعرض أصنافها';
+
+  @override
+  String get dailySalesReport => 'تقرير المبيعات اليومي';
+
+  @override
+  String get saveSchedule => 'حفظ الجدولة';
+
+  @override
+  String scheduleSaved(Object name) {
+    return 'تم حفظ جدولة التقرير: $name';
+  }
+
+  @override
+  String get scheduleDeleted => 'تم حذف التقرير المجدول';
+
+  @override
+  String get statusColon => 'الحالة: ';
+
+  @override
+  String get userInitialsDefault => 'أع';
+
+  @override
+  String get offlineIndicator =>
+      'غير متصل — ستتم مزامنة التغييرات عند إعادة الاتصال';
+
+  @override
+  String get onlineIndicator => 'متصل';
+
+  @override
+  String get pullToRefresh => 'اسحب للتحديث';
+
+  @override
+  String get nearExpiryExpired => 'منتهية الصلاحية';
+
+  @override
+  String nearExpiryCritical(Object days) {
+    return 'تنتهي خلال $days أيام';
+  }
+
+  @override
+  String nearExpirySafe(Object days) {
+    return 'يبقى $days أيام';
+  }
+
+  @override
+  String batchDrugTitle(Object batch, Object id) {
+    return 'الدواء $id · الدفعة $batch';
+  }
+
+  @override
+  String batchExpirySubtitle(Object expiry, Object qty) {
+    return 'تنتهي الصلاحية: $expiry · الكمية: $qty';
+  }
+
+  @override
+  String get notSpecified => 'غير محدد';
+
+  @override
+  String get kpiProductsCount => 'عدد المنتجات';
+
+  @override
+  String get kpiExpectedProfit => 'الربح المتوقع';
+
+  @override
+  String get kpiActiveReservations => 'الحجوزات النشطة';
+
+  @override
+  String get alertItemNeedsAction => 'عنصر يحتاج إجراءً';
+
+  @override
+  String get alertItemsNeedAction => 'عناصر تحتاج إجراءً';
 }

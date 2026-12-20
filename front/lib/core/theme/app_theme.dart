@@ -74,6 +74,7 @@ class AppTheme {
         space: DesignTokens.space4,
       ),
       fontFamily: DesignTokens.fontFamily,
+      fontFamilyFallback: const [DesignTokens.fontFamilyArabic],
       textTheme: textTheme,
       primaryTextTheme: textTheme.apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary),
       
@@ -684,8 +685,6 @@ class AppTheme {
       // Visual Density
       visualDensity: VisualDensity.adaptivePlatformDensity,
 
-      // Platform Overrides
-      platform: TargetPlatform.windows,
     );
   }
 
@@ -738,6 +737,7 @@ class AppTheme {
         space: DesignTokens.space4,
       ),
       fontFamily: DesignTokens.fontFamily,
+      fontFamilyFallback: const [DesignTokens.fontFamilyArabic],
       textTheme: textTheme,
       primaryTextTheme: textTheme.apply(bodyColor: AppColors.darkTextPrimary, displayColor: AppColors.darkTextPrimary),
 
@@ -1348,8 +1348,6 @@ class AppTheme {
       // Visual Density
       visualDensity: VisualDensity.adaptivePlatformDensity,
 
-      // Platform Overrides
-      platform: TargetPlatform.windows,
     );
   }
 

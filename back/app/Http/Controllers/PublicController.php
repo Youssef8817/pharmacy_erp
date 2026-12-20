@@ -122,6 +122,11 @@ class PublicController extends Controller
 
         $pharmacyId = (int) $request->pharmacy_id;
 
+        $pharmacy = Pharmacy::where('id', $pharmacyId)->where('is_published', true)->first();
+        if (! $pharmacy) {
+            abort(404, 'Pharmacy not found or not published.');
+        }
+
         $reservation = $reservationService->createExternal(
             $pharmacyId,
             $request->drug_id,

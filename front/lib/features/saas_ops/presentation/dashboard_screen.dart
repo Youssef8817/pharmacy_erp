@@ -72,13 +72,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await shiftCubit.closeShift(shiftId, actual, null);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم إغلاق الوردية بنجاح')),
+          SnackBar(content: Text(AppLocalizations.of(context).shiftClosedSuccess)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ: $e')),
+          SnackBar(content: Text('${AppLocalizations.of(context).errorPrefix}: $e')),
         );
       }
     }
@@ -86,10 +86,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<String?> _showActualCashDialog() async {
     final controller = TextEditingController();
+    final l10n = AppLocalizations.of(context);
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إغلاق الوردية'),
+        title: Text(l10n.closeShift),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
@@ -101,11 +102,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('تأكيد الإغلاق'),
+            child: Text(l10n.confirmCloseShift),
           ),
         ],
       ),
@@ -194,7 +195,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             SizedBox(height: DesignTokens.sectionGap),
                             if (saasState.errorKey == 'dashboard' && data.isEmpty)
                               ErrorState.generic(
-                                message: saasState.errorMessage ?? 'خطأ في التحميل',
+                                 message: saasState.errorMessage ?? l10n.errorLoading,
                                 onRetry: _load,
                               )
                             else ...[
@@ -597,6 +598,7 @@ class _KpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final todaySales = asDoubleOr(data['today_sales'], 0.0);
     final productsCount = asIntOr(data['products_count'], 0);
     final expectedProfit = asDoubleOr(data['expected_profit'], 0.0);
@@ -607,7 +609,7 @@ class _KpiGrid extends StatelessWidget {
     final cards = [
       _KpiCardData(
         key: 'today_sales',
-        title: 'مبيعات اليوم',
+        title: l10n.salesToday,
         value: formatCurrency(todaySales),
         trend: '+15%',
         icon: LucideIcons.shoppingCart,
@@ -617,7 +619,7 @@ class _KpiGrid extends StatelessWidget {
       ),
       _KpiCardData(
         key: 'products_count',
-        title: 'المنتجات',
+        title: l10n.kpiProductsCount,
         value: formatNumber(productsCount),
         trend: '+2%',
         icon: LucideIcons.package,
@@ -626,7 +628,7 @@ class _KpiGrid extends StatelessWidget {
       ),
       _KpiCardData(
         key: 'expected_profit',
-        title: 'صافي الربح المتوقع',
+        title: l10n.kpiExpectedProfit,
         value: formatCurrency(expectedProfit),
         trend: '+8%',
         icon: LucideIcons.trendingUp,
@@ -635,7 +637,7 @@ class _KpiGrid extends StatelessWidget {
       ),
       _KpiCardData(
         key: 'active_reservations',
-        title: 'الحجوزات النشطة',
+        title: l10n.kpiActiveReservations,
         value: formatNumber(activeReservations),
         trend: '+12%',
         icon: LucideIcons.calendarCheck,
@@ -647,7 +649,7 @@ class _KpiGrid extends StatelessWidget {
     final alertCards = [
       _AlertKpiCardData(
         key: 'low_stock',
-        title: 'منخفض المخزون',
+        title: l10n.lowStockTitle,
         count: lowStock,
         icon: LucideIcons.alertTriangle,
         color: AppColors.warningAmber,
@@ -655,7 +657,7 @@ class _KpiGrid extends StatelessWidget {
       ),
       _AlertKpiCardData(
         key: 'expiring',
-        title: 'قرب انتهاء',
+        title: l10n.nearExpiryTitle,
         count: expiring,
         icon: LucideIcons.clock,
         color: AppColors.errorCoral,
@@ -869,6 +871,7 @@ class _AlertKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return InkWell(
       onTap: item.onTap,
       borderRadius: BorderRadius.circular(DesignTokens.cardRadius),
@@ -914,7 +917,9 @@ class _AlertKpiCard extends StatelessWidget {
             ),
             SizedBox(height: DesignTokens.space2),
             Text(
-              item.count == 1 ? 'عنصر يحتاج إجراء' : 'عناصر تحتاج إجراء',
+              item.count == 1
+                  ? l10n.alertItemNeedsAction
+                  : l10n.alertItemsNeedAction,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: DesignTokens.weightMedium,
@@ -1052,6 +1057,7 @@ class _AlertsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: EdgeInsets.all(DesignTokens.cardPadding),
@@ -1063,7 +1069,7 @@ class _AlertsCard extends StatelessWidget {
                 Icon(LucideIcons.triangleAlert, color: AppColors.errorCoral, size: DesignTokens.iconMd),
                 SizedBox(width: DesignTokens.space2),
                 Text(
-                  'تنبيهات المخزون',
+                  l10n.inventoryAlerts,
                   style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 15),
                 ),
                 Spacer(),
@@ -1071,7 +1077,7 @@ class _AlertsCard extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () => context.go('/inventory'),
                     icon: Icon(LucideIcons.arrowLeft, size: DesignTokens.iconSm),
-                    label: Text('عرض الكل'),
+                    label: Text(l10n.recentActivities),
                   ),
               ],
             ),
@@ -1191,12 +1197,13 @@ class _BottomSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final activitiesList = activities.isEmpty
         ? Center(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: DesignTokens.space6),
               child: Text(
-                'لا توجد أنشطة حديثة',
+                l10n.noRecentActivities,
                 style: TextStyle(
                   color: isDark
                       ? AppColors.darkTextSecondary
@@ -1232,7 +1239,7 @@ class _BottomSection extends StatelessWidget {
                 Icon(LucideIcons.history, size: DesignTokens.iconMd, color: AppColors.electricTeal),
                 SizedBox(width: DesignTokens.space2),
                 Text(
-                  'آخر الأنشطة',
+                  l10n.recentActivities,
                   style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 15),
                 ),
                 Spacer(),
@@ -1309,7 +1316,7 @@ class _BottomSection extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: isShiftOpen ? onCloseShift : null,
                 icon: Icon(LucideIcons.lock, size: DesignTokens.iconSm),
-                label: const Text('إغلاق الوردية'),
+                label: Text(l10n.closeShift),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.midnightNavy,
                   foregroundColor: AppColors.pureWhite,
@@ -1355,13 +1362,13 @@ class _BottomSection extends StatelessWidget {
           ),
           SizedBox(height: DesignTokens.space3),
           Text(
-            'صحة أفضل .. لحياة أجمل',
+            l10n.promoTitle,
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: DesignTokens.weightExtraBold, fontSize: 14),
           ),
           SizedBox(height: DesignTokens.space1),
           Text(
-            'مع صيدليتك الذكية',
+            l10n.promoSubtitle,
             style: TextStyle(
               fontSize: 12,
               color: isDark
@@ -1511,8 +1518,8 @@ class _OwnerCard extends StatelessWidget {
                 ),
                 SizedBox(width: DesignTokens.space3),
                 Expanded(
-                  child: Text(
-                    'ملخص المالك',
+                    child: Text(
+                      l10n.ownerSummary,
                     style: TextStyle(fontWeight: DesignTokens.weightBold),
                   ),
                 ),

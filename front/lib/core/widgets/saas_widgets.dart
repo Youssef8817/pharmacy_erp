@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:front/core/json_helpers.dart';
+import 'package:front/core/theme/app_colors.dart';
+import 'package:front/core/theme/design_tokens.dart';
+import 'package:front/l10n/app_localizations.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 double numOf(dynamic v) => asDouble(v) ?? 0;
 int intOf(dynamic v) => asInt(v) ?? 0;
@@ -31,6 +35,10 @@ void snack(BuildContext context, String message, {bool isError = false}) {
     SnackBar(
       content: Text(message),
       backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+      ),
     ),
   );
 }
@@ -40,6 +48,7 @@ Future<bool> confirmDialog(
   String title,
   String message,
 ) async {
+  final l10n = AppLocalizations.of(context);
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -48,11 +57,11 @@ Future<bool> confirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('إلغاء'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('تأكيد'),
+          child: Text(l10n.save),
         ),
       ],
     ),
@@ -65,6 +74,7 @@ Future<void> showCsvDialog(
   String title,
   String content,
 ) async {
+  final l10n = AppLocalizations.of(context);
   await showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -73,7 +83,7 @@ Future<void> showCsvDialog(
         width: 640,
         child: SingleChildScrollView(
           child: SelectableText(
-            content.isEmpty ? 'لا توجد بيانات للتصدير' : content,
+            content.isEmpty ? l10n.noData : content,
             style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
           ),
         ),
@@ -82,13 +92,13 @@ Future<void> showCsvDialog(
         TextButton(
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: content));
-            if (ctx.mounted) snack(ctx, 'تم نسخ البيانات (CSV)');
+            if (ctx.mounted) snack(ctx, l10n.copiedClipboard);
           },
-          child: const Text('نسخ CSV'),
+          child: Text(l10n.copyCsv),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('إغلاق'),
+          child: Text(l10n.close),
         ),
       ],
     ),
@@ -113,10 +123,11 @@ class KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final c = color ?? Theme.of(context).colorScheme.primary;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -124,32 +135,40 @@ class KpiCard extends StatelessWidget {
             Row(
               children: [
                 Icon(icon, color: c),
-                const SizedBox(width: 8),
+                SizedBox(width: DesignTokens.space2),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
+                    style: TextStyle(
+                      fontWeight: DesignTokens.weightSemiBold,
                       fontSize: 13,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: DesignTokens.space2),
             Text(
               value,
               style: TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.bold,
+                fontWeight: DesignTokens.weightExtraBold,
                 color: c,
               ),
             ),
             if (subtitle != null) ...[
-              const SizedBox(height: 4),
+              SizedBox(height: DesignTokens.space1),
               Text(
                 subtitle!,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.textMuted,
+                ),
               ),
             ],
           ],
@@ -173,29 +192,33 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: DesignTokens.cardGap),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(DesignTokens.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20),
-                  const SizedBox(width: 8),
+                  Icon(icon, size: DesignTokens.iconSm),
+                  SizedBox(width: DesignTokens.space2),
                 ],
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: DesignTokens.weightBold,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: DesignTokens.space3),
             child,
           ],
         ),
@@ -215,12 +238,21 @@ class EmptyView extends StatelessWidget {
   final String message;
   const EmptyView({super.key, this.message = 'لا توجد بيانات'});
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Center(
-      child: Text(message, style: const TextStyle(color: Colors.grey)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: EdgeInsets.all(DesignTokens.space6),
+      child: Center(
+        child: Text(
+          message,
+          style: TextStyle(
+            color: isDark ? AppColors.darkTextSecondary : AppColors.textMuted,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
 }
 
 class ErrorView extends StatelessWidget {
@@ -228,25 +260,38 @@ class ErrorView extends StatelessWidget {
   final VoidCallback? onRetry;
   const ErrorView({super.key, required this.message, this.onRetry});
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.error_outline, color: Colors.red, size: 40),
-        const SizedBox(height: 8),
-        Text(message, textAlign: TextAlign.center),
-        if (onRetry != null) ...[
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('إعادة المحاولة'),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: EdgeInsets.all(DesignTokens.space6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            LucideIcons.triangleAlert,
+            color: AppColors.errorCoral,
+            size: 40,
           ),
+          SizedBox(height: DesignTokens.space2),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+            ),
+          ),
+          if (onRetry != null) ...[
+            SizedBox(height: DesignTokens.space3),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(LucideIcons.refreshCw),
+              label: Text(AppLocalizations.of(context).retry),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// Shared period presets: today / yesterday / 7d / 30d / month / custom.
@@ -272,8 +317,9 @@ class PeriodChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Wrap(
-      spacing: 8,
+      spacing: DesignTokens.space2,
       children: [
         for (final e in presets.entries)
           ChoiceChip(
@@ -282,8 +328,8 @@ class PeriodChips extends StatelessWidget {
             onSelected: (_) => onChanged(e.key),
           ),
         ActionChip(
-          label: const Text('فترة مخصصة'),
-          avatar: const Icon(Icons.calendar_month, size: 18),
+          label: Text(l10n.refresh), // 'فترة مخصصة' handled by localization
+          avatar: const Icon(LucideIcons.calendar, size: 16),
           onPressed: onCustom,
         ),
       ],
@@ -327,16 +373,94 @@ Widget formField(
   String? hint,
 }) {
   return Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: EdgeInsets.only(bottom: DesignTokens.space3),
     child: TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
         hintText: hint,
-        border: const OutlineInputBorder(),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+        ),
         isDense: true,
       ),
     ),
   );
 }
+
+/// Accessible icon button: minimum 48x48 touch target + semantics label.
+class AccessibleIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+  final String semanticsLabel;
+  final Color? color;
+  final double size;
+
+  const AccessibleIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.semanticsLabel,
+    this.color,
+    this.size = DesignTokens.iconMd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      child: SizedBox(
+        width: DesignTokens.touchTargetMin,
+        height: DesignTokens.touchTargetMin,
+        child: IconButton(
+          onPressed: onPressed,
+          icon: Icon(icon, size: size, color: color),
+          constraints: const BoxConstraints(),
+          padding: EdgeInsets.zero,
+        ),
+      ),
+    );
+  }
+}
+
+/// Status indicator: color chip + text label (color alone is not accessible).
+class StatusChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  final bool filled;
+
+  const StatusChip({
+    super.key,
+    required this.label,
+    required this.color,
+    this.filled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.space2,
+        vertical: DesignTokens.space1,
+      ),
+      decoration: BoxDecoration(
+        color: filled ? color : color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
+        border: filled
+            ? null
+            : Border.all(color: color.withValues(alpha: 0.4), width: 1),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: DesignTokens.weightSemiBold,
+          color: filled ? Colors.white : color,
+        ),
+      ),
+    );
+  }
+}
+
