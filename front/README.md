@@ -20,6 +20,10 @@ flutter run
 # Desktop / physical device on LAN — point at the host:
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8003/api
 
+# Public catalog feeds use the backend's per-consumer API key.
+# The demo seeder's default is pharmacy-finder-key-2026.
+flutter run --dart-define=PUBLIC_API_KEY=pharmacy-finder-key-2026
+
 # Release — HTTPS is enforced at startup for non-loopback hosts:
 flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com/api
 ```
@@ -27,6 +31,8 @@ flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com/a
 `API_BASE_URL` must end with Laravel's automatic `/api` prefix. All
 repository paths then start with `/v1/...` (staff) or `/public/v1/...`
 (public delta feeds).
+
+`PUBLIC_API_KEY` is sent as `X-API-Key` only to public feed requests.
 
 ## Architecture
 

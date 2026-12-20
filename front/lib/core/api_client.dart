@@ -29,10 +29,13 @@ class ApiClient implements ApiClientInterface {
   /// Invoked after the stored token is cleared following a server 401.
   final void Function()? onSessionExpired;
 
+  final String publicApiKey;
+
   ApiClient({
     required this.dio,
     required this.tokenStorage,
     this.onSessionExpired,
+    this.publicApiKey = '',
   }) {
     dio.interceptors.add(_authInterceptor());
     if (kDebugMode) {
@@ -66,7 +69,11 @@ class ApiClient implements ApiClientInterface {
   Interceptor _authInterceptor() {
     return InterceptorsWrapper(
       onRequest: (options, handler) async {
-        if (options.extra['skipAuth'] != true) {
+        if (options.extra['skipAuth'] == true) {
+          if (publicApiKey.isNotEmpty) {
+            options.headers['X-API-Key'] = publicApiKey;
+          }
+        } else {
           final token = await tokenStorage.readAccessToken();
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -165,12 +172,20 @@ class ApiClient implements ApiClientInterface {
 
   AppException _asAppException(DioException error) {
     final inner = error.error;
-    if (inner is AppException) return inner;
+    if (inner is AppException) {
+      return inner;
+    }
     return _mapDioError(error);
   }
 
-  Options? _options(Map<String, dynamic>? headers, [Map<String, dynamic>? extra]) {
-    if ((headers == null || headers.isEmpty) && (extra == null || extra.isEmpty)) return null;
+  Options? _options(
+    Map<String, dynamic>? headers, [
+    Map<String, dynamic>? extra,
+  ]) {
+    if ((headers == null || headers.isEmpty) &&
+        (extra == null || extra.isEmpty)) {
+      return null;
+    }
     return Options(headers: headers, extra: extra);
   }
 

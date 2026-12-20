@@ -30,14 +30,16 @@ void main() {
     tearDown(clearSecureStorageMock);
 
     ApiClient buildClient(
-      Future<ResponseBody> Function(RequestOptions) handler,
-    ) {
+      Future<ResponseBody> Function(RequestOptions) handler, {
+      String publicApiKey = '',
+    }) {
       final dio = Dio(BaseOptions(baseUrl: 'http://test.local/api'));
       dio.httpClientAdapter = FakeHttpAdapter(handler);
       return ApiClient(
         dio: dio,
         tokenStorage: createTokenStorage(store),
         onSessionExpired: () => sessionExpiredCalled = true,
+        publicApiKey: publicApiKey,
       );
     }
 
@@ -52,6 +54,21 @@ void main() {
       final res = await client.get('/v1/me');
       expect(res.data, {'ok': true});
       expect(seenAuth, 'Bearer abc123');
+    });
+
+    test('attaches the public API key to public feed requests', () async {
+      String? seenApiKey;
+      String? seenAuth;
+      final client = buildClient((options) async {
+        seenApiKey = options.headers['X-API-Key'] as String?;
+        seenAuth = options.headers['Authorization'] as String?;
+        return _jsonBody({'ok': true}, 200);
+      }, publicApiKey: 'demo-key');
+
+      await client.get('/public/v1/drugs', extra: {'skipAuth': true});
+
+      expect(seenApiKey, 'demo-key');
+      expect(seenAuth, isNull);
     });
 
     test(

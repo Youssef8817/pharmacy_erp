@@ -363,7 +363,7 @@ class _UnifiedInventoryScreenState extends State<UnifiedInventoryScreen>
           ),
         ),
         SizedBox(
-          height: 110,
+          height: 150,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: cards.length,

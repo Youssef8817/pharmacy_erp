@@ -58,6 +58,13 @@ String resolveApiBaseUrl() {
   return 'http://$host:8003/api';
 }
 
+/// Public feed consumers authenticate with a per-consumer API key.
+/// The demo backend seeder uses this key by default.
+String resolvePublicApiKey() {
+  const defined = String.fromEnvironment('PUBLIC_API_KEY');
+  return defined.isEmpty ? 'pharmacy-finder-key-2026' : defined;
+}
+
 void _assertReleaseUrl(String baseUrl) {
   if (!kReleaseMode) return;
   final uri = Uri.tryParse(baseUrl);
@@ -116,6 +123,7 @@ Future<void> init() async {
     () => ApiClient(
       dio: sl<Dio>(),
       tokenStorage: sl<TokenStorage>(),
+      publicApiKey: resolvePublicApiKey(),
       onSessionExpired: () {
         if (sl.isRegistered<AuthCubit>()) {
           sl<AuthCubit>().handleSessionExpired();
