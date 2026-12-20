@@ -205,19 +205,18 @@ class DemoDataSeeder extends Seeder
             ['pharmacy' => $pharmacy, 'slug' => $slug] = $row;
 
             $this->seedPharmacyAccounts($pharmacy, $slug);
-            $branch = $pharmacy->ensureDefaultBranch();
 
             // Supplier
             $supplier = Supplier::create([
                 'pharmacy_id' => $pharmacy->id,
-                'branch_id' => $branch->id,
+                'pharmacy_id' => $pharmacy->id,
                 'name' => "مورد {$pharmacy->name}",
                 'phone' => '+20'.rand(100000000, 999999999),
                 'address' => 'القاهرة، مصر',
             ]);
 
             // Stock batches for each drug (2-3 batches per drug with staggered expiry dates for FEFO testing)
-            $drugs->each(function ($drug) use ($pharmacy, $supplier, $branch) {
+            $drugs->each(function ($drug) use ($pharmacy, $supplier) {
                 $batchCount = rand(2, 3);
                 for ($b = 0; $b < $batchCount; $b++) {
                     $qty = rand(10, 100);
@@ -226,7 +225,7 @@ class DemoDataSeeder extends Seeder
 
                     $batch = StockBatch::create([
                         'pharmacy_id' => $pharmacy->id,
-                        'branch_id' => $branch->id,
+                        'pharmacy_id' => $pharmacy->id,
                         'supplier_id' => $supplier->id,
                         'drug_id' => $drug->id,
                         'batch_no' => "B{$pharmacy->id}{$drug->id}{$b}",
@@ -239,7 +238,7 @@ class DemoDataSeeder extends Seeder
                     // Stock movement: receive
                     StockMovement::create([
                         'pharmacy_id' => $pharmacy->id,
-                        'branch_id' => $branch->id,
+                        'pharmacy_id' => $pharmacy->id,
                         'drug_id' => $drug->id,
                         'stock_batch_id' => $batch->id,
                         'type' => 'receive',
@@ -289,7 +288,7 @@ class DemoDataSeeder extends Seeder
 
                     $sale = Sale::create([
                         'pharmacy_id' => $pharmacy->id,
-                        'branch_id' => $branch->id,
+                        'pharmacy_id' => $pharmacy->id,
                         'user_id' => User::where('pharmacy_id', $pharmacy->id)->inRandomOrder()->first()->id,
                         'subtotal' => round($unitPrice * $saleQty, 2),
                         'total' => $lineTotal,
@@ -315,7 +314,7 @@ class DemoDataSeeder extends Seeder
                         $batch->decrement('qty', $saleQty);
                         StockMovement::create([
                             'pharmacy_id' => $pharmacy->id,
-                            'branch_id' => $branch->id,
+                            'pharmacy_id' => $pharmacy->id,
                             'drug_id' => $drug->id,
                             'stock_batch_id' => $batch->id,
                             'type' => 'sale',
@@ -326,7 +325,7 @@ class DemoDataSeeder extends Seeder
 
                     SaleItem::create([
                         'sale_id' => $sale->id,
-                        'branch_id' => $branch->id,
+                        'pharmacy_id' => $pharmacy->id,
                         'drug_id' => $drug->id,
                         'stock_batch_id' => $batch?->id,
                         'qty' => $saleQty,
@@ -401,7 +400,6 @@ class DemoDataSeeder extends Seeder
         ];
 
         // One operational location per pharmacy (no branch management in ERP).
-        $branch = $pharmacy->ensureDefaultBranch();
         $pharmacy->update(['code' => 'PH-'.str_pad((string) $pharmacy->id, 4, '0', STR_PAD_LEFT)]);
 
         foreach ($accounts as $role => $label) {
@@ -409,7 +407,7 @@ class DemoDataSeeder extends Seeder
                 ['email' => "{$slug}-{$role}@pharmacy.test"],
                 [
                     'pharmacy_id' => $pharmacy->id,
-                    'branch_id' => $branch->id,
+                    'pharmacy_id' => $pharmacy->id,
                     'name' => "{$label} {$pharmacy->name}",
                     'password' => 'password',
                     'role' => $role,
@@ -429,7 +427,7 @@ class DemoDataSeeder extends Seeder
                 ['email' => 'owner@pharmacy.test'],
                 [
                     'pharmacy_id' => $pharmacy->id,
-                    'branch_id' => $branch->id,
+                    'pharmacy_id' => $pharmacy->id,
                     'name' => "المدير {$pharmacy->name}",
                     'password' => 'password',
                     'role' => 'owner',
@@ -442,11 +440,10 @@ class DemoDataSeeder extends Seeder
         $cashier = User::where('email', "{$slug}-cashier@pharmacy.test")->first();
         $cashbox = app(\App\Services\CashboxService::class);
         if ($cashier && ! $cashbox->currentShift($pharmacy->id, $cashier->id)) {
-            $shift = $cashbox->openShift($pharmacy->id, $branch->id, $cashier->id, 1000);
+            $shift = $cashbox->openShift($pharmacy->id, $cashier->id, 1000);
             foreach ([['rent', 1500, 'إيجار شهري'], ['utilities', 350, 'كهرباء ومياه']] as [$category, $amount, $desc]) {
                 $expense = \App\Models\Expense::create([
                     'pharmacy_id' => $pharmacy->id,
-                    'branch_id' => $branch->id,
                     'shift_id' => $shift->id,
                     'user_id' => $cashier->id,
                     'category' => $category,
@@ -455,7 +452,7 @@ class DemoDataSeeder extends Seeder
                     'payment_method' => 'cash',
                     'expense_date' => now()->toDateString(),
                 ]);
-                $cashbox->record($pharmacy->id, $branch->id, $shift->id, $cashier->id, 'expense', 'out', $amount, 'cash', \App\Models\Expense::class, $expense->id, $desc);
+                $cashbox->record($pharmacy->id, $shift->id, $cashier->id, 'expense', 'out', $amount, 'cash', \App\Models\Expense::class, $expense->id, $desc);
             }
         }
     }

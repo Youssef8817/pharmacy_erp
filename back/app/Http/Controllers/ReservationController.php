@@ -52,7 +52,6 @@ class ReservationController extends Controller
         return [
             'id' => $reservation->id,
             'pharmacy_id' => $reservation->pharmacy_id,
-            'branch_id' => $reservation->branch_id,
             'drug_id' => $reservation->drug_id,
             'qty' => $reservation->qty,
             'status' => $reservation->status,

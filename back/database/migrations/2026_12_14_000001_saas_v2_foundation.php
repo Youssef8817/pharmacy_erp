@@ -121,7 +121,6 @@ return new class extends Migration
         Schema::create('shifts', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $t->decimal('opening_balance', 12, 2)->default(0);
             $t->decimal('cash_sales', 12, 2)->default(0);
@@ -146,7 +145,6 @@ return new class extends Migration
         Schema::create('cash_movements', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
             $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             // sale|expense|supplier_payment|sale_return|manual_in|manual_out|opening|purchase_payment
@@ -166,7 +164,6 @@ return new class extends Migration
         Schema::create('expenses', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
             $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $t->string('category', 40); // rent|utilities|salaries|maintenance|operations|other
@@ -183,7 +180,6 @@ return new class extends Migration
         Schema::create('supplier_payments', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
             $t->foreignId('supplier_id')->constrained('suppliers')->cascadeOnDelete();
             $t->foreignId('purchase_invoice_id')->nullable()->constrained('purchase_invoices')->nullOnDelete();
@@ -199,7 +195,6 @@ return new class extends Migration
         Schema::create('sale_returns', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('sale_id')->constrained('sales')->cascadeOnDelete();
             $t->foreignId('shift_id')->nullable()->constrained('shifts')->nullOnDelete();
             $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
@@ -228,7 +223,6 @@ return new class extends Migration
         Schema::create('purchase_returns', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('purchase_invoice_id')->constrained('purchase_invoices')->cascadeOnDelete();
             $t->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
             $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
@@ -253,7 +247,6 @@ return new class extends Migration
         Schema::create('stocktakes', function (Blueprint $t) {
             $t->id();
             $t->foreignId('pharmacy_id')->constrained('pharmacies')->cascadeOnDelete();
-            $t->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
             $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $t->string('type', 20)->default('full'); // full|partial
             $t->string('status', 20)->default('draft'); // draft|reviewed|approved|cancelled

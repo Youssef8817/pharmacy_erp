@@ -10,12 +10,12 @@ return new class extends Migration
     {
         Schema::create('search_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('branch_id')->nullable()->constrained('pharmacy_branches')->nullOnDelete();
+            $table->foreignId('pharmacy_id')->nullable()->constrained('pharmacies')->nullOnDelete();
             $table->string('query');
             $table->integer('results_count')->default(0);
             $table->timestamps();
 
-            $table->index(['branch_id', 'created_at']);
+            $table->index(['pharmacy_id', 'created_at']);
             $table->index('query');
         });
     }

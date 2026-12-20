@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\CashMovement;
 use App\Models\Expense;
-use App\Models\PharmacyBranch;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\Shift;
@@ -14,18 +13,14 @@ use Illuminate\Validation\ValidationException;
 class CashboxService
 {
     /** Cash-only balance: card movements are tracked but never enter the drawer. */
-    public function balance(int $pharmacyId, ?int $branchId = null): float
+    public function balance(int $pharmacyId): float
     {
         $q = CashMovement::withoutGlobalScopes()->where('pharmacy_id', $pharmacyId)
             ->where(fn ($q) => $q->whereNull('payment_method')->orWhere('payment_method', 'cash'));
-        if ($branchId) {
-            $q->where(fn ($w) => $w->where('branch_id', $branchId)->orWhereNull('branch_id'));
-        }
 
         $in = (float) $q->where('direction', 'in')->sum('amount');
         $out = (float) CashMovement::withoutGlobalScopes()->where('pharmacy_id', $pharmacyId)
             ->where(fn ($w) => $w->whereNull('payment_method')->orWhere('payment_method', 'cash'))
-            ->when($branchId, fn ($w) => $w->where(fn ($x) => $x->where('branch_id', $branchId)->orWhereNull('branch_id')))
             ->where('direction', 'out')->sum('amount');
 
         return round($in - $out, 2);
@@ -33,7 +28,6 @@ class CashboxService
 
     public function record(
         int $pharmacyId,
-        ?int $branchId,
         ?int $shiftId,
         ?int $userId,
         string $type,
@@ -50,7 +44,6 @@ class CashboxService
 
         return CashMovement::create([
             'pharmacy_id' => $pharmacyId,
-            'branch_id' => $branchId,
             'shift_id' => $shiftId,
             'user_id' => $userId,
             'type' => $type,
@@ -74,16 +67,15 @@ class CashboxService
             ->first();
     }
 
-    public function openShift(int $pharmacyId, ?int $branchId, int $userId, float $openingBalance, ?string $notes = null): Shift
+    public function openShift(int $pharmacyId, int $userId, float $openingBalance, ?string $notes = null): Shift
     {
-        return DB::transaction(function () use ($pharmacyId, $branchId, $userId, $openingBalance, $notes) {
+        return DB::transaction(function () use ($pharmacyId, $userId, $openingBalance, $notes) {
             if ($this->currentShift($pharmacyId, $userId)) {
                 throw ValidationException::withMessages(['shift' => 'توجد وردية مفتوحة بالفعل لهذا المستخدم. أغلقها أولاً.']);
             }
 
             $shift = Shift::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'user_id' => $userId,
                 'opening_balance' => $openingBalance,
                 'status' => 'open',
@@ -92,7 +84,7 @@ class CashboxService
             ]);
 
             // Opening float enters the ledger so pharmacy balance == cash on hand.
-            $this->record($pharmacyId, $branchId, $shift->id, $userId, 'opening', 'in', $openingBalance, 'cash', Shift::class, $shift->id, $notes);
+            $this->record($pharmacyId, $shift->id, $userId, 'opening', 'in', $openingBalance, 'cash', Shift::class, $shift->id, $notes);
 
             return $shift;
         });
@@ -163,8 +155,7 @@ class CashboxService
             // Reconcile ledger to counted cash (shortage/overage adjustment).
             if (bccomp((string) $difference, '0', 2) !== 0) {
                 $this->record(
-                    (int) $shift->pharmacy_id, $shift->branch_id ? (int) $shift->branch_id : null,
-                    $shift->id, (int) $shift->user_id,
+                    (int) $shift->pharmacy_id, $shift->id, (int) $shift->user_id,
                     $difference < 0 ? 'manual_out' : 'manual_in',
                     $difference < 0 ? 'out' : 'in',
                     abs($difference), 'cash', Shift::class, $shift->id,
@@ -174,10 +165,5 @@ class CashboxService
 
             return $shift->fresh();
         });
-    }
-
-    public function pharmacyIdForBranch(?int $branchId): ?int
-    {
-        return $branchId ? PharmacyBranch::find($branchId)?->pharmacy_id : null;
     }
 }

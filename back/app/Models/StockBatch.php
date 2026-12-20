@@ -11,7 +11,7 @@ class StockBatch extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'supplier_id', 'drug_id', 'batch_no', 'production_date', 'expiry_date', 'qty', 'unit_cost', 'initial_qty', 'reserved_qty'];
+    protected $fillable = ['pharmacy_id', 'supplier_id', 'drug_id', 'batch_no', 'production_date', 'expiry_date', 'qty', 'unit_cost', 'initial_qty', 'reserved_qty'];
 
     protected $casts = [
         'expiry_date' => 'date',
@@ -25,10 +25,5 @@ class StockBatch extends Model
     public function drug()
     {
         return $this->belongsTo(Drug::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 }

@@ -30,17 +30,16 @@ class ReturnService
      *
      * $items: [{sale_item_id, qty, condition}]
      */
-    public function createCustomerReturn(int $branchId, int $saleId, array $items, ?string $reason = null, string $refundMethod = 'cash', ?int $userId = null, ?int $shiftId = null): SaleReturn
+    public function createCustomerReturn(int $pharmacyId, int $saleId, array $items, ?string $reason = null, string $refundMethod = 'cash', ?int $userId = null, ?int $shiftId = null): SaleReturn
     {
-        return DB::transaction(function () use ($branchId, $saleId, $items, $reason, $refundMethod, $userId, $shiftId) {
+        return DB::transaction(function () use ($pharmacyId, $saleId, $items, $reason, $refundMethod, $userId, $shiftId) {
             $sale = Sale::withoutGlobalScopes()->whereKey($saleId)->lockForUpdate()->firstOrFail();
-            if ((int) $sale->branch_id !== $branchId && $sale->branch_id !== null) {
+            if ((int) $sale->pharmacy_id !== $pharmacyId) {
                 throw ValidationException::withMessages(['sale_id' => 'الفاتورة لا تخص هذه الصيدلية.']);
             }
 
             $return = SaleReturn::create([
                 'pharmacy_id' => $sale->pharmacy_id,
-                'branch_id' => $branchId,
                 'sale_id' => $sale->id,
                 'shift_id' => $shiftId,
                 'user_id' => $userId,
@@ -84,7 +83,6 @@ class ReturnService
 
                 StockMovement::create([
                     'pharmacy_id' => $sale->pharmacy_id,
-                    'branch_id' => $branchId,
                     'user_id' => $userId,
                     'drug_id' => $saleItem->drug_id,
                     'stock_batch_id' => $saleItem->stock_batch_id,
@@ -121,10 +119,10 @@ class ReturnService
             $sale->update(['status' => $fully ? 'returned' : ($any ? 'partially_returned' : 'completed')]);
 
             if ($refund > 0) {
-                $this->cashbox->record((int) $sale->pharmacy_id, $branchId, $shiftId, $userId, 'sale_return', 'out', round($refund, 2), $refundMethod === 'card' ? 'card' : 'cash', SaleReturn::class, $return->id, 'return sale '.$sale->id);
+                $this->cashbox->record((int) $sale->pharmacy_id, $shiftId, $userId, 'sale_return', 'out', round($refund, 2), $refundMethod === 'card' ? 'card' : 'cash', SaleReturn::class, $return->id, 'return sale '.$sale->id);
             }
 
-            $this->availability->updateAvailabilityForDrugs($branchId, array_unique($drugIds));
+            $this->availability->updateAvailabilityForDrugs($pharmacyId, array_unique($drugIds));
 
             return $return->load('items');
         });
@@ -134,14 +132,13 @@ class ReturnService
      * Supplier return against an original purchase invoice/batch.
      * $items: [{drug_id, stock_batch_id, qty, purchase_item_id?}]
      */
-    public function createSupplierReturn(int $branchId, int $purchaseInvoiceId, array $items, ?string $reason = null, ?int $userId = null): PurchaseReturn
+    public function createSupplierReturn(int $pharmacyId, int $purchaseInvoiceId, array $items, ?string $reason = null, ?int $userId = null): PurchaseReturn
     {
-        return DB::transaction(function () use ($branchId, $purchaseInvoiceId, $items, $reason, $userId) {
+        return DB::transaction(function () use ($pharmacyId, $purchaseInvoiceId, $items, $reason, $userId) {
             $invoice = PurchaseInvoice::withoutGlobalScopes()->whereKey($purchaseInvoiceId)->firstOrFail();
 
             $return = PurchaseReturn::create([
                 'pharmacy_id' => $invoice->pharmacy_id,
-                'branch_id' => $branchId,
                 'purchase_invoice_id' => $invoice->id,
                 'supplier_id' => $invoice->supplier_id,
                 'user_id' => $userId,
@@ -166,7 +163,6 @@ class ReturnService
 
                 StockMovement::create([
                     'pharmacy_id' => $invoice->pharmacy_id,
-                    'branch_id' => $branchId,
                     'user_id' => $userId,
                     'drug_id' => $batch->drug_id,
                     'stock_batch_id' => $batch->id,
@@ -198,7 +194,7 @@ class ReturnService
             }
 
             $return->update(['amount' => round($amount, 2)]);
-            $this->availability->updateAvailabilityForDrugs($branchId, array_unique($drugIds));
+            $this->availability->updateAvailabilityForDrugs($pharmacyId, array_unique($drugIds));
 
             return $return->load('items');
         });

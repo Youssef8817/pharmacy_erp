@@ -11,7 +11,7 @@ class SaleItem extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['sale_id', 'branch_id', 'drug_id', 'stock_batch_id', 'qty', 'unit_price', 'unit_cost', 'returned_qty'];
+    protected $fillable = ['sale_id', 'drug_id', 'stock_batch_id', 'qty', 'unit_price', 'unit_cost', 'returned_qty'];
 
     protected $casts = [
         'qty' => 'integer',
@@ -33,10 +33,5 @@ class SaleItem extends Model
     public function batch()
     {
         return $this->belongsTo(StockBatch::class, 'stock_batch_id');
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 }

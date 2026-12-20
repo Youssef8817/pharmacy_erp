@@ -6,7 +6,6 @@ import 'package:front/core/json_helpers.dart';
 class StockBatch {
   final int id;
   final int? pharmacyId;
-  final int? branchId;
   final int drugId;
   final String batchNo;
   final String? drugNameAr;
@@ -19,7 +18,6 @@ class StockBatch {
   const StockBatch({
     required this.id,
     this.pharmacyId,
-    this.branchId,
     required this.drugId,
     required this.batchNo,
     this.drugNameAr,
@@ -34,7 +32,6 @@ class StockBatch {
     return StockBatch(
       id: asIntOr(json['id'], 0),
       pharmacyId: asInt(json['pharmacy_id']),
-      branchId: asInt(json['branch_id']),
       drugId: asIntOr(json['drug_id'], 0),
       batchNo: asStringOr(json['batch_no'], ''),
       drugNameAr: asString(json['drug_name_ar']),
@@ -49,7 +46,6 @@ class StockBatch {
   Map<String, dynamic> toJson() => {
     'id': id,
     'pharmacy_id': pharmacyId,
-    'branch_id': branchId,
     'drug_id': drugId,
     'batch_no': batchNo,
     'qty': qty,
@@ -65,7 +61,6 @@ class StockBatch {
           runtimeType == other.runtimeType &&
           id == other.id &&
           pharmacyId == other.pharmacyId &&
-          branchId == other.branchId &&
           drugId == other.drugId &&
           batchNo == other.batchNo &&
           drugNameAr == other.drugNameAr &&
@@ -79,7 +74,6 @@ class StockBatch {
   int get hashCode => Object.hash(
     id,
     pharmacyId,
-    branchId,
     drugId,
     batchNo,
     drugNameAr,

@@ -11,7 +11,7 @@ class PurchaseInvoice extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'supplier_id', 'invoice_no', 'invoice_date', 'total', 'discount', 'tax_amount', 'paid_amount', 'payment_method', 'status', 'notes', 'received_at'];
+    protected $fillable = ['pharmacy_id', 'supplier_id', 'invoice_no', 'invoice_date', 'total', 'discount', 'tax_amount', 'paid_amount', 'payment_method', 'status', 'notes', 'received_at'];
 
     protected $casts = [
         'total' => 'decimal:2',
@@ -30,10 +30,5 @@ class PurchaseInvoice extends Model
     public function items()
     {
         return $this->hasMany(PurchaseItem::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 }

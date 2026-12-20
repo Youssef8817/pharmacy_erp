@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PharmacyBranch;
 use App\Models\Reservation;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
@@ -15,14 +14,10 @@ class ReservationService
         protected AvailabilityService $availability
     ) {}
 
-    public function create(int $branchId, int $drugId, int $qty, ?string $patientName, ?string $phone): Reservation
+    public function create(int $pharmacyId, int $drugId, int $qty, ?string $patientName, ?string $phone): Reservation
     {
-        $branch = PharmacyBranch::find($branchId);
-        $pharmacyId = $branch?->pharmacy_id;
-
         return Reservation::create([
             'pharmacy_id' => $pharmacyId,
-            'branch_id' => $branchId,
             'drug_id' => $drugId,
             'qty' => $qty,
             'patient_name' => $patientName,
@@ -32,14 +27,10 @@ class ReservationService
         ]);
     }
 
-    public function createExternal(int $branchId, int $drugId, int $qty, ?string $patientName, ?string $phone, ?string $externalRef = null): Reservation
+    public function createExternal(int $pharmacyId, int $drugId, int $qty, ?string $patientName, ?string $phone, ?string $externalRef = null): Reservation
     {
-        $branch = PharmacyBranch::find($branchId);
-        $pharmacyId = $branch?->pharmacy_id;
-
         return Reservation::create([
             'pharmacy_id' => $pharmacyId,
-            'branch_id' => $branchId,
             'drug_id' => $drugId,
             'qty' => $qty,
             'patient_name' => $patientName,
@@ -68,7 +59,7 @@ class ReservationService
             }
 
             // Find available batch using FEFO
-            $batch = StockBatch::where('branch_id', $reservation->branch_id)
+            $batch = StockBatch::where('pharmacy_id', $reservation->pharmacy_id)
                 ->where('drug_id', $reservation->drug_id)
                 ->where('qty', '>', 0)
                 ->where('expiry_date', '>=', now()->toDateString())
@@ -96,7 +87,6 @@ class ReservationService
 
             StockMovement::create([
                 'pharmacy_id' => $reservation->pharmacy_id,
-                'branch_id' => $reservation->branch_id,
                 'drug_id' => $reservation->drug_id,
                 'stock_batch_id' => $batch->id,
                 'type' => 'reservation',
@@ -104,7 +94,7 @@ class ReservationService
                 'ref' => 'reservation '.$reservation->id,
             ]);
 
-            $this->availability->updateAvailability($reservation->branch_id, $reservation->drug_id);
+            $this->availability->updateAvailability($reservation->pharmacy_id, $reservation->drug_id);
 
             return $reservation->fresh();
         });
@@ -137,7 +127,6 @@ class ReservationService
 
                 StockMovement::create([
                     'pharmacy_id' => $reservation->pharmacy_id,
-                    'branch_id' => $reservation->branch_id,
                     'drug_id' => $reservation->drug_id,
                     'stock_batch_id' => $reservation->stock_batch_id,
                     'type' => 'reservation_expired',
@@ -145,7 +134,7 @@ class ReservationService
                     'ref' => 'reservation expired '.$reservation->id,
                 ]);
 
-                $this->availability->updateAvailability($reservation->branch_id, $reservation->drug_id);
+                $this->availability->updateAvailability($reservation->pharmacy_id, $reservation->drug_id);
             });
         }
 

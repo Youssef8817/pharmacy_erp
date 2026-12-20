@@ -31,7 +31,6 @@ enum ReservationStatus {
 class Reservation {
   final int id;
   final int? pharmacyId;
-  final int? branchId;
   final int drugId;
   final int qty;
   final String? patientName;
@@ -46,7 +45,6 @@ class Reservation {
   const Reservation({
     required this.id,
     this.pharmacyId,
-    this.branchId,
     required this.drugId,
     required this.qty,
     this.patientName,
@@ -63,7 +61,6 @@ class Reservation {
     return Reservation(
       id: asIntOr(json['id'], 0),
       pharmacyId: asInt(json['pharmacy_id']),
-      branchId: asInt(json['branch_id']),
       drugId: asIntOr(json['drug_id'], 0),
       qty: asIntOr(json['qty'], 0),
       patientName: asString(json['patient_name']),
@@ -80,7 +77,6 @@ class Reservation {
   Map<String, dynamic> toJson() => {
     'id': id,
     'pharmacy_id': pharmacyId,
-    'branch_id': branchId,
     'drug_id': drugId,
     'qty': qty,
     'patient_name': patientName,
@@ -100,7 +96,6 @@ class Reservation {
           runtimeType == other.runtimeType &&
           id == other.id &&
           pharmacyId == other.pharmacyId &&
-          branchId == other.branchId &&
           drugId == other.drugId &&
           qty == other.qty &&
           patientName == other.patientName &&
@@ -116,7 +111,6 @@ class Reservation {
   int get hashCode => Object.hash(
     id,
     pharmacyId,
-    branchId,
     drugId,
     qty,
     patientName,

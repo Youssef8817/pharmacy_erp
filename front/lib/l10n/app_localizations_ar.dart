@@ -149,34 +149,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get amountPaidLessThanTotal => 'المبلغ المدفوع أقل من الإجمالي';
 
   @override
-  String get branchesTitle => 'الفروع';
-
-  @override
-  String get addBranch => 'إضافة فرع';
-
-  @override
-  String get editBranch => 'تعديل فرع';
-
-  @override
-  String get deleteBranch => 'حذف فرع';
-
-  @override
-  String get branchName => 'اسم الفرع';
-
-  @override
   String get address => 'العنوان';
 
   @override
   String get phone => 'الهاتف';
-
-  @override
-  String get is24h => 'يعمل 24 ساعة';
-
-  @override
-  String get published => 'منشور';
-
-  @override
-  String get generateApiKey => 'إنشاء مفتاح API';
 
   @override
   String get delete => 'حذف';
@@ -186,30 +162,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get save => 'حفظ';
-
-  @override
-  String get confirmDeleteBranch => 'حذف هذا الفرع؟';
-
-  @override
-  String get noBranches => 'لا توجد فروع بعد';
-
-  @override
-  String get syncStatusTitle => 'حالة المزامنة';
-
-  @override
-  String get lastSyncedAt => 'آخر مزامنة';
-
-  @override
-  String get pendingChanges => 'تغييرات معلقة';
-
-  @override
-  String get statusSynced => 'تمت المزامنة';
-
-  @override
-  String get statusNotSynced => 'غير متزامن';
-
-  @override
-  String get syncNow => 'مزامنة الآن';
 
   @override
   String get syncCompleted => 'اكتملت المزامنة';
@@ -402,9 +354,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get batchShort => 'التشغيلة';
-
-  @override
-  String get selectBranch => 'اختيار الفرع';
 
   @override
   String get onboardingTitle => 'تسجيل صيدلية جديدة';

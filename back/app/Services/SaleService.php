@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Drug;
-use App\Models\PharmacyBranch;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Shift;
@@ -26,15 +25,12 @@ class SaleService
      *
      * @param  array  $payment  ['method' => cash|card|mixed, 'cash_amount' => ?, 'card_amount' => ?]
      */
-    public function createSale(int $branchId, array $items, float $discount = 0, array $payment = [], ?int $userId = null, ?int $shiftId = null, ?string $clientRequestId = null, ?string $userRole = null): Sale
+    public function createSale(int $pharmacyId, array $items, float $discount = 0, array $payment = [], ?int $userId = null, ?int $shiftId = null, ?string $clientRequestId = null, ?string $userRole = null): Sale
     {
-        $branch = PharmacyBranch::find($branchId);
-        $pharmacyId = $branch?->pharmacy_id;
-
-        return DB::transaction(function () use ($branchId, $pharmacyId, $items, $discount, $payment, $userId, $shiftId, $clientRequestId) {
+        return DB::transaction(function () use ($pharmacyId, $items, $discount, $payment, $userId, $shiftId, $clientRequestId) {
             // Idempotent replay: a retried submission with the same client
             // key returns the original invoice without touching stock again.
-            if ($clientRequestId && $pharmacyId) {
+            if ($clientRequestId) {
                 $existing = Sale::withoutGlobalScopes()
                     ->where('pharmacy_id', $pharmacyId)
                     ->where('client_request_id', $clientRequestId)
@@ -55,7 +51,6 @@ class SaleService
 
             $sale = Sale::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'user_id' => $userId,
                 'shift_id' => $shiftId,
                 'client_request_id' => $clientRequestId,
@@ -75,7 +70,7 @@ class SaleService
                     throw ValidationException::withMessages(['items.*.qty' => 'Quantity must be positive.']);
                 }
 
-                $batches = $this->fefo->pickBatches($branchId, $drugId, $qty);
+                $batches = $this->fefo->pickBatches($pharmacyId, $drugId, $qty);
                 $drug = Drug::findOrFail($drugId);
                 $unitPrice = (float) $drug->price;
 
@@ -89,7 +84,6 @@ class SaleService
 
                     SaleItem::create([
                         'sale_id' => $sale->id,
-                        'branch_id' => $branchId,
                         'drug_id' => $drugId,
                         'stock_batch_id' => $batch->id,
                         'qty' => $take,
@@ -99,7 +93,6 @@ class SaleService
 
                     StockMovement::create([
                         'pharmacy_id' => $pharmacyId,
-                        'branch_id' => $branchId,
                         'user_id' => $userId,
                         'drug_id' => $drugId,
                         'stock_batch_id' => $batch->id,
@@ -161,25 +154,24 @@ class SaleService
             ]);
 
             if ($cashAmount > 0) {
-                $this->cashbox->record((int) $pharmacyId, $branchId, $shiftId, $userId, 'sale', 'in', (float) $cashAmount, 'cash', Sale::class, $sale->id, 'sale '.$sale->id);
+                $this->cashbox->record((int) $pharmacyId, $shiftId, $userId, 'sale', 'in', (float) $cashAmount, 'cash', Sale::class, $sale->id, 'sale '.$sale->id);
             }
             if ($cardAmount > 0) {
-                $this->cashbox->record((int) $pharmacyId, $branchId, $shiftId, $userId, 'sale', 'in', (float) $cardAmount, 'card', Sale::class, $sale->id, 'sale '.$sale->id);
+                $this->cashbox->record((int) $pharmacyId, $shiftId, $userId, 'sale', 'in', (float) $cardAmount, 'card', Sale::class, $sale->id, 'sale '.$sale->id);
             }
 
-            $this->availability->updateAvailabilityForDrugs($branchId, array_unique($drugIds));
+            $this->availability->updateAvailabilityForDrugs($pharmacyId, array_unique($drugIds));
 
             return $sale->load('items');
         });
     }
 
     /** Legacy full-return used by existing tests; new flow is ReturnService. */
-    public function returnSale(int $branchId, int $saleId): void
+    public function returnSale(int $pharmacyId, int $saleId): void
     {
-        $sale = Sale::where('branch_id', $branchId)->findOrFail($saleId);
+        $sale = Sale::where('pharmacy_id', $pharmacyId)->findOrFail($saleId);
 
-        DB::transaction(function () use ($sale, $branchId) {
-            $pharmacyId = $sale->pharmacy_id;
+        DB::transaction(function () use ($sale, $pharmacyId) {
             $drugIds = [];
 
             foreach ($sale->items as $item) {
@@ -192,7 +184,6 @@ class SaleService
 
                 StockMovement::create([
                     'pharmacy_id' => $sale->pharmacy_id,
-                    'branch_id' => $branchId,
                     'drug_id' => $item->drug_id,
                     'stock_batch_id' => $item->stock_batch_id,
                     'type' => 'return',
@@ -206,7 +197,7 @@ class SaleService
             }
 
             $sale->update(['status' => 'returned']);
-            $this->availability->updateAvailabilityForDrugs($branchId, array_unique($drugIds));
+            $this->availability->updateAvailabilityForDrugs($pharmacyId, array_unique($drugIds));
         });
     }
 

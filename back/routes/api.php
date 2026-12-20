@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\BranchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DrugController;
 use App\Http\Controllers\ExpenseController;
@@ -157,11 +156,6 @@ Route::prefix('v1')->group(function () {
         Route::post('reservations/{id}/accept', [ReservationController::class, 'accept']);
         Route::post('reservations/{id}/reject', [ReservationController::class, 'reject']);
 
-        // Legacy branch management kept for the public-finder integration
-        // only — the ERP exposes no branch UI (one location per pharmacy).
-        Route::apiResource('branches', BranchController::class);
-        Route::post('branches/{id}/generate-api-key', [BranchController::class, 'generateApiKey']);
-        Route::get('branches/{id}/sync-status', [PharmaFinderController::class, 'syncStatus']);
         Route::get('search-insights', [PharmaFinderController::class, 'searchInsights']);
         Route::post('onboarding', [PharmaFinderController::class, 'onboard']);
 

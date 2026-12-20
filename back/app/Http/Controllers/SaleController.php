@@ -48,13 +48,12 @@ class SaleController extends Controller
     public function store(StoreSaleRequest $request)
     {
         $user = $request->user();
-        $branchId = $user->resolveBranchIdForWrite();
+        $pharmacyId = (int) $user->activePharmacyId();
 
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'المستخدم غير مرتبط بصيدلية.']);
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
-        $pharmacyId = (int) $user->activePharmacyId();
         $pharmacy = Pharmacy::find($pharmacyId);
 
         // Idempotent replay: return the original invoice even if the
@@ -97,7 +96,7 @@ class SaleController extends Controller
 
         try {
             return $this->sales->createSale(
-                $branchId,
+                $pharmacyId,
                 $request->input('items'),
                 $discount,
                 [
@@ -119,13 +118,13 @@ class SaleController extends Controller
     public function returnSale(Request $request, int $id)
     {
         $user = $request->user('sanctum');
-        $branchId = $user->resolveBranchIdForWrite();
+        $pharmacyId = (int) $user->activePharmacyId();
 
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'المستخدم غير مرتبط بصيدلية.']);
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
-        $this->sales->returnSale($branchId, $id);
+        $this->sales->returnSale($pharmacyId, $id);
 
         return ['ok' => true];
     }

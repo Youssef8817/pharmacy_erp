@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PharmacyBranch;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseItem;
 use App\Models\StockBatch;
@@ -24,15 +23,11 @@ class PurchaseService
      * ledger movements + availability + optional payment to supplier.
      * Server computes totals: subtotal - discount + tax.
      */
-    public function createInvoice(int $branchId, ?int $supplierId, array $items, array $meta = [], ?int $userId = null, ?int $shiftId = null): PurchaseInvoice
+    public function createInvoice(int $pharmacyId, ?int $supplierId, array $items, array $meta = [], ?int $userId = null, ?int $shiftId = null): PurchaseInvoice
     {
-        return DB::transaction(function () use ($branchId, $supplierId, $items, $meta, $userId, $shiftId) {
-            $branch = PharmacyBranch::find($branchId);
-            $pharmacyId = $branch?->pharmacy_id;
-
+        return DB::transaction(function () use ($pharmacyId, $supplierId, $items, $meta, $userId, $shiftId) {
             $invoice = PurchaseInvoice::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'supplier_id' => $supplierId,
                 'invoice_no' => $meta['invoice_no'] ?? null,
                 'invoice_date' => $meta['invoice_date'] ?? null,
@@ -56,7 +51,6 @@ class PurchaseService
 
                 $batch = StockBatch::create([
                     'pharmacy_id' => $pharmacyId,
-                    'branch_id' => $branchId,
                     'supplier_id' => $supplierId,
                     'drug_id' => $drugId,
                     'batch_no' => $batchNo,
@@ -69,7 +63,6 @@ class PurchaseService
 
                 PurchaseItem::create([
                     'purchase_invoice_id' => $invoice->id,
-                    'branch_id' => $branchId,
                     'drug_id' => $drugId,
                     'stock_batch_id' => $batch->id,
                     'batch_no' => $batchNo,
@@ -80,7 +73,6 @@ class PurchaseService
 
                 StockMovement::create([
                     'pharmacy_id' => $pharmacyId,
-                    'branch_id' => $branchId,
                     'user_id' => $userId,
                     'drug_id' => $drugId,
                     'stock_batch_id' => $batch->id,
@@ -120,7 +112,6 @@ class PurchaseService
             if ($paid > 0 && $supplierId) {
                 $payment = SupplierPayment::create([
                     'pharmacy_id' => $pharmacyId,
-                    'branch_id' => $branchId,
                     'shift_id' => $shiftId,
                     'supplier_id' => $supplierId,
                     'purchase_invoice_id' => $invoice->id,
@@ -130,10 +121,10 @@ class PurchaseService
                     'payment_method' => $paymentMethod === 'card' ? 'card' : 'cash',
                     'notes' => 'دفعة عند الشراء '.$invoice->id,
                 ]);
-                $this->cashbox->record((int) $pharmacyId, $branchId, $shiftId, $userId, 'supplier_payment', 'out', $paid, $payment->payment_method, SupplierPayment::class, $payment->id, 'purchase '.$invoice->id);
+                $this->cashbox->record((int) $pharmacyId, $shiftId, $userId, 'supplier_payment', 'out', $paid, $payment->payment_method, SupplierPayment::class, $payment->id, 'purchase '.$invoice->id);
             }
 
-            $this->availability->updateAvailabilityForDrugs($branchId, array_unique($drugIds));
+            $this->availability->updateAvailabilityForDrugs($pharmacyId, array_unique($drugIds));
 
             return $invoice->load(['items', 'supplier']);
         });

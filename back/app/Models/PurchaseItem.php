@@ -11,7 +11,7 @@ class PurchaseItem extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['purchase_invoice_id', 'branch_id', 'drug_id', 'stock_batch_id', 'batch_no', 'expiry_date', 'qty', 'unit_cost', 'returned_qty'];
+    protected $fillable = ['purchase_invoice_id', 'drug_id', 'stock_batch_id', 'batch_no', 'expiry_date', 'qty', 'unit_cost', 'returned_qty'];
 
     protected $casts = [
         'qty' => 'integer',
@@ -28,10 +28,5 @@ class PurchaseItem extends Model
     public function drug()
     {
         return $this->belongsTo(Drug::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 }

@@ -23,11 +23,9 @@ class DrugController extends Controller
     private function withStock(Request $r, $drugs)
     {
         $pharmacyId = $r->user()->activePharmacyId();
-        $branchId = $r->user()->activeBranchId();
         $ids = collect($drugs->items() ?? $drugs)->pluck('id');
         $qtys = StockBatch::withoutGlobalScopes()->whereIn('drug_id', $ids)
             ->when($pharmacyId, fn ($q) => $q->where('pharmacy_id', $pharmacyId))
-            ->when($branchId, fn ($q) => $q->where(fn ($w) => $w->where('branch_id', $branchId)->orWhereNull('branch_id')))
             ->where('expiry_date', '>=', today())
             ->selectRaw('drug_id, SUM(qty) as total')->groupBy('drug_id')->pluck('total', 'drug_id');
 

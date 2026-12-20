@@ -34,17 +34,8 @@ trait BelongsToPharmacy
             }
 
             $table = $builder->getModel()->getTable();
-            static $hasBranch = [];
             static $hasPharmacy = [];
-            $hasBranch[$table] ??= Schema::hasColumn($table, 'branch_id');
             $hasPharmacy[$table] ??= Schema::hasColumn($table, 'pharmacy_id');
-
-            $branchId = $user->activeBranchId();
-            if ($branchId && $hasBranch[$table]) {
-                $builder->where($table.'.branch_id', $branchId);
-
-                return;
-            }
 
             $pharmacyId = $user->activePharmacyId();
             if ($pharmacyId && $hasPharmacy[$table]) {

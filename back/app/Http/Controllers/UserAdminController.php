@@ -44,7 +44,6 @@ class UserAdminController extends Controller
         }
 
         $pharmacy = Pharmacy::findOrFail($data['pharmacy_id']);
-        $branch = $pharmacy->ensureDefaultBranch();
 
         $user = User::create([
             'name' => $data['name'],
@@ -52,7 +51,6 @@ class UserAdminController extends Controller
             'phone' => $data['phone'] ?? null,
             'password' => Hash::make($data['password']),
             'pharmacy_id' => $data['pharmacy_id'],
-            'branch_id' => $branch->id,
             'role' => $data['role'],
             'status' => 'active',
             'permissions' => $data['permissions'] ?? null,

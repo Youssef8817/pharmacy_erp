@@ -11,7 +11,7 @@ class SaleReturn extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'sale_id', 'shift_id', 'user_id', 'reason', 'refund_method', 'refund_amount', 'cogs_reversed', 'status'];
+    protected $fillable = ['pharmacy_id', 'sale_id', 'shift_id', 'user_id', 'reason', 'refund_method', 'refund_amount', 'cogs_reversed', 'status'];
 
     protected $casts = [
         'refund_amount' => 'decimal:2',

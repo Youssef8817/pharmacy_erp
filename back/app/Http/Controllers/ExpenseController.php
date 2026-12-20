@@ -47,7 +47,6 @@ class ExpenseController extends Controller
 
         $expense = Expense::create([
             'pharmacy_id' => $pharmacyId,
-            'branch_id' => $user->resolveBranchIdForWrite(),
             'shift_id' => $shiftId,
             'user_id' => $user->id,
             'category' => $data['category'],
@@ -58,7 +57,7 @@ class ExpenseController extends Controller
             'attachment_url' => $data['attachment_url'] ?? null,
         ]);
 
-        $this->cashbox->record($pharmacyId, $expense->branch_id, $shiftId, (int) $user->id, 'expense', 'out', (float) $data['amount'], $expense->payment_method, Expense::class, $expense->id, $data['description'] ?? null);
+        $this->cashbox->record($pharmacyId, $shiftId, (int) $user->id, 'expense', 'out', (float) $data['amount'], $expense->payment_method, Expense::class, $expense->id, $data['description'] ?? null);
         ActivityLog::record($pharmacyId, (int) $user->id, 'expense.created', Expense::class, $expense->id, ['amount' => $data['amount'], 'category' => $data['category']]);
 
         return response()->json($expense->load('user'), 201);
@@ -85,7 +84,7 @@ class ExpenseController extends Controller
         if (isset($data['amount']) && bccomp((string) $data['amount'], (string) $expense->amount, 2) !== 0) {
             $diff = round((float) $data['amount'] - (float) $expense->amount, 2);
             $this->cashbox->record(
-                (int) $expense->pharmacy_id, $expense->branch_id, $expense->shift_id, (int) $r->user()->id,
+                (int) $expense->pharmacy_id, $expense->shift_id, (int) $r->user()->id,
                 $diff > 0 ? 'expense' : 'manual_in',
                 $diff > 0 ? 'out' : 'in',
                 abs($diff), $expense->payment_method, Expense::class, $expense->id,

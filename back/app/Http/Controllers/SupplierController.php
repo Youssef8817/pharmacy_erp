@@ -34,7 +34,6 @@ class SupplierController extends Controller
 
         return Supplier::create(array_merge($request->validated(), [
             'pharmacy_id' => $user->activePharmacyId(),
-            'branch_id' => $user->resolveBranchIdForWrite(),
         ]));
     }
 

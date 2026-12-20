@@ -67,7 +67,7 @@ class SearchInsightsResponse {
   int get hashCode => Object.hash(periodDays, Object.hashAll(insights));
 }
 
-/// Onboarding payload for `POST /v1/onboarding` (pharmacy + owner + branch).
+/// Onboarding payload for `POST /v1/onboarding` (pharmacy + owner).
 class OnboardRequest {
   final String pharmacyName;
   final String pharmacyEmail;
@@ -76,7 +76,6 @@ class OnboardRequest {
   final String ownerName;
   final String ownerEmail;
   final String ownerPassword;
-  final String branchName;
 
   const OnboardRequest({
     required this.pharmacyName,
@@ -86,7 +85,6 @@ class OnboardRequest {
     required this.ownerName,
     required this.ownerEmail,
     required this.ownerPassword,
-    required this.branchName,
   });
 
   Map<String, dynamic> toJson() => {
@@ -98,7 +96,6 @@ class OnboardRequest {
     'owner_email': ownerEmail,
     'owner_password': ownerPassword,
     'owner_password_confirmation': ownerPassword,
-    'branch_name': branchName,
   };
 
   @override

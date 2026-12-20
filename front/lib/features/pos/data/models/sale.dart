@@ -68,7 +68,6 @@ class SaleItem {
 class Sale {
   final int id;
   final int? pharmacyId;
-  final int? branchId;
   final int? userId;
   final int? shiftId;
   final double total;
@@ -88,7 +87,6 @@ class Sale {
   const Sale({
     required this.id,
     this.pharmacyId,
-    this.branchId,
     this.userId,
     this.shiftId,
     required this.total,
@@ -114,7 +112,6 @@ class Sale {
     return Sale(
       id: asIntOr(json['id'], 0),
       pharmacyId: asInt(json['pharmacy_id']),
-      branchId: asInt(json['branch_id']),
       userId: asInt(json['user_id']),
       shiftId: asInt(json['shift_id']),
       total: total,
@@ -137,7 +134,6 @@ class Sale {
   Map<String, dynamic> toJson() => {
     'id': id,
     'pharmacy_id': pharmacyId,
-    'branch_id': branchId,
     'user_id': userId,
     'shift_id': shiftId,
     'total': total,
@@ -162,7 +158,6 @@ class Sale {
           runtimeType == other.runtimeType &&
           id == other.id &&
           pharmacyId == other.pharmacyId &&
-          branchId == other.branchId &&
           userId == other.userId &&
           total == other.total &&
           discount == other.discount &&
@@ -176,7 +171,6 @@ class Sale {
   int get hashCode => Object.hash(
     id,
     pharmacyId,
-    branchId,
     userId,
     total,
     discount,

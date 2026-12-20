@@ -8,9 +8,9 @@ use Illuminate\Support\Collection;
 
 class FefoService
 {
-    public function pickBatches(int $branchId, int $drugId, int $qty): Collection
+    public function pickBatches(int $pharmacyId, int $drugId, int $qty): Collection
     {
-        $batches = StockBatch::where('branch_id', $branchId)
+        $batches = StockBatch::where('pharmacy_id', $pharmacyId)
             ->where('drug_id', $drugId)
             ->where('qty', '>', 0)
             ->where('expiry_date', '>=', now()->toDateString())
@@ -43,18 +43,18 @@ class FefoService
         return $result;
     }
 
-    public function getTotalAvailable(int $branchId, int $drugId): int
+    public function getTotalAvailable(int $pharmacyId, int $drugId): int
     {
-        return StockBatch::where('branch_id', $branchId)
+        return StockBatch::where('pharmacy_id', $pharmacyId)
             ->where('drug_id', $drugId)
             ->where('qty', '>', 0)
             ->where('expiry_date', '>=', now()->toDateString())
             ->sum('qty');
     }
 
-    public function getFirstBatch(int $branchId, int $drugId): ?StockBatch
+    public function getFirstBatch(int $pharmacyId, int $drugId): ?StockBatch
     {
-        return StockBatch::where('branch_id', $branchId)
+        return StockBatch::where('pharmacy_id', $pharmacyId)
             ->where('drug_id', $drugId)
             ->where('qty', '>', 0)
             ->where('expiry_date', '>=', now()->toDateString())

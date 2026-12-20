@@ -11,7 +11,7 @@ class Stocktake extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'user_id', 'type', 'status', 'notes', 'approved_by', 'approved_at'];
+    protected $fillable = ['pharmacy_id', 'user_id', 'type', 'status', 'notes', 'approved_by', 'approved_at'];
 
     protected $casts = [
         'approved_at' => 'datetime',

@@ -12,7 +12,7 @@ class PharmaFinderCubit extends Cubit<PharmaFinderState> {
 
   int _generation = 0;
 
-  Future<void> getSearchInsights({int days = 30, int? branchId}) async {
+  Future<void> getSearchInsights({int days = 30}) async {
     final generation = ++_generation;
     if (!isClosed) {
       emit(const PharmaFinderState(status: InsightsStatus.loading));
@@ -20,7 +20,6 @@ class PharmaFinderCubit extends Cubit<PharmaFinderState> {
     try {
       final response = await _repository.searchInsights(
         days: days,
-        branchId: branchId,
       );
       if (isClosed || generation != _generation) return;
       emit(

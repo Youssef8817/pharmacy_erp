@@ -51,7 +51,6 @@ class PurchaseItem {
 class Purchase {
   final int id;
   final int? pharmacyId;
-  final int? branchId;
   final int? supplierId;
   final double total;
   final String? receivedAt;
@@ -62,7 +61,6 @@ class Purchase {
   const Purchase({
     required this.id,
     this.pharmacyId,
-    this.branchId,
     this.supplierId,
     required this.total,
     this.receivedAt,
@@ -75,7 +73,6 @@ class Purchase {
     return Purchase(
       id: asIntOr(json['id'], 0),
       pharmacyId: asInt(json['pharmacy_id']),
-      branchId: asInt(json['branch_id']),
       supplierId: asInt(json['supplier_id']),
       total: asDoubleOr(json['total'], 0),
       receivedAt: asString(json['received_at']),
@@ -92,7 +89,6 @@ class Purchase {
           runtimeType == other.runtimeType &&
           id == other.id &&
           pharmacyId == other.pharmacyId &&
-          branchId == other.branchId &&
           supplierId == other.supplierId &&
           total == other.total &&
           receivedAt == other.receivedAt &&
@@ -104,7 +100,6 @@ class Purchase {
   int get hashCode => Object.hash(
     id,
     pharmacyId,
-    branchId,
     supplierId,
     total,
     receivedAt,

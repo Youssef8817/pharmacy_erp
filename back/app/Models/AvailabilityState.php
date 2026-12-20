@@ -11,7 +11,7 @@ class AvailabilityState extends Model
 
     protected $table = 'availability_state';
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'drug_id', 'status', 'previous_status', 'price'];
+    protected $fillable = ['pharmacy_id', 'drug_id', 'status', 'previous_status', 'price'];
 
     protected $casts = [
         'price' => 'decimal:2',
@@ -20,11 +20,6 @@ class AvailabilityState extends Model
     public function pharmacy()
     {
         return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 
     public function drug()

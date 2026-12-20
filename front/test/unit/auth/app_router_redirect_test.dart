@@ -13,11 +13,9 @@ import 'package:front/features/auth/data/models/auth.dart';
 import 'package:front/features/auth/data/repositories/auth_repository.dart';
 import 'package:front/features/auth/presentation/login_screen.dart';
 import 'package:front/features/catalog/cubit/availability_cubit.dart';
-import 'package:front/features/catalog/cubit/branches_cubit.dart';
 import 'package:front/features/catalog/cubit/drugs_cubit.dart';
 import 'package:front/features/catalog/cubit/pharmacies_cubit.dart';
 import 'package:front/features/catalog/data/repositories/availability_repository.dart';
-import 'package:front/features/catalog/data/repositories/branch_repository.dart';
 import 'package:front/features/catalog/data/repositories/drug_repository.dart';
 import 'package:front/features/catalog/data/repositories/pharmacy_repository.dart';
 import 'package:front/features/inventory/cubit/purchases_cubit.dart';
@@ -142,9 +140,6 @@ List<BlocProvider> _shellProviders(AuthCubit authCubit) {
     ),
     BlocProvider<AvailabilityCubit>.value(
       value: AvailabilityCubit(AvailabilityRepository(api)),
-    ),
-    BlocProvider<BranchesCubit>.value(
-      value: BranchesCubit(BranchRepository(api)),
     ),
     BlocProvider<PharmaFinderCubit>.value(
       value: PharmaFinderCubit(PharmaFinderRepository(api)),

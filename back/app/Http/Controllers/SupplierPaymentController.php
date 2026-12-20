@@ -58,7 +58,6 @@ class SupplierPaymentController extends Controller
 
         $payment = SupplierPayment::create([
             'pharmacy_id' => $pharmacyId,
-            'branch_id' => $user->resolveBranchIdForWrite(),
             'shift_id' => $shiftId,
             'supplier_id' => $supplier->id,
             'purchase_invoice_id' => $data['purchase_invoice_id'] ?? null,
@@ -69,7 +68,7 @@ class SupplierPaymentController extends Controller
             'notes' => $data['notes'] ?? null,
         ]);
 
-        $this->cashbox->record($pharmacyId, $payment->branch_id, $shiftId, (int) $user->id, 'supplier_payment', 'out', (float) $data['amount'], $method, SupplierPayment::class, $payment->id, $data['notes'] ?? null);
+        $this->cashbox->record($pharmacyId, $shiftId, (int) $user->id, 'supplier_payment', 'out', (float) $data['amount'], $method, SupplierPayment::class, $payment->id, $data['notes'] ?? null);
 
         if (! empty($data['purchase_invoice_id'])) {
             $invoice = PurchaseInvoice::withoutGlobalScopes()->find($data['purchase_invoice_id']);

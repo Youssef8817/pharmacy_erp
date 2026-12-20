@@ -7,14 +7,13 @@ class PharmaFinderRepository {
 
   PharmaFinderRepository(this._api);
 
-  /// `GET /v1/search-insights?days=&branch_id=` (staff auth).
+  /// `GET /v1/search-insights?days=` (staff auth).
   Future<SearchInsightsResponse> searchInsights({
     int days = 30,
-    int? branchId,
   }) async {
     final res = await _api.get(
       '/v1/search-insights',
-      queryParameters: {'days': days, 'branch_id': branchId},
+      queryParameters: {'days': days},
     );
     return SearchInsightsResponse.fromJson(bodyMap(res.data));
   }

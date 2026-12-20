@@ -10,7 +10,7 @@ class CashMovement extends Model
 {
     use BelongsToPharmacy, HasFactory;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'shift_id', 'user_id', 'type', 'direction', 'amount', 'ref_type', 'ref_id', 'payment_method', 'notes', 'occurred_at'];
+    protected $fillable = ['pharmacy_id', 'shift_id', 'user_id', 'type', 'direction', 'amount', 'ref_type', 'ref_id', 'payment_method', 'notes', 'occurred_at'];
 
     protected $casts = [
         'amount' => 'decimal:2',

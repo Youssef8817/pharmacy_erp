@@ -127,14 +127,14 @@ class StockController extends Controller
     public function receive(ReceiveStockRequest $request)
     {
         $user = $request->user();
-        $branchId = $user->resolveBranchIdForWrite();
+        $pharmacyId = (int) $user->activePharmacyId();
 
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'المستخدم غير مرتبط بصيدلية.']);
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
         return $this->stock->receive(
-            $branchId,
+            $pharmacyId,
             (int) $request->input('drug_id'),
             $request->input('batch_no'),
             $request->input('expiry_date'),
@@ -152,14 +152,14 @@ class StockController extends Controller
     public function adjust(AdjustStockRequest $request)
     {
         $user = $request->user();
-        $branchId = $user->resolveBranchIdForWrite();
+        $pharmacyId = (int) $user->activePharmacyId();
 
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'المستخدم غير مرتبط بصيدلية.']);
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
         $this->stock->adjust(
-            $branchId,
+            $pharmacyId,
             (int) $request->input('drug_id'),
             (int) $request->input('batch_id'),
             (int) $request->input('qty_change'),
@@ -172,31 +172,31 @@ class StockController extends Controller
 
     public function fefo(Request $r, int $drugId)
     {
-        $branchId = $r->user()->resolveBranchIdForWrite();
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'المستخدم غير مرتبط بصيدلية.']);
+        $pharmacyId = (int) $r->user()->activePharmacyId();
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
-        return $this->fefo->getFirstBatch($branchId, $drugId);
+        return $this->fefo->getFirstBatch($pharmacyId, $drugId);
     }
 
     public function lowStock(Request $r)
     {
-        $branchId = $r->user()->activeBranchId();
-        if (! $branchId) {
+        $pharmacyId = (int) $r->user()->activePharmacyId();
+        if (! $pharmacyId) {
             return collect();
         }
 
-        return $this->stock->getLowStock($branchId);
+        return $this->stock->getLowStock($pharmacyId);
     }
 
     public function nearExpiry(Request $r)
     {
-        $branchId = $r->user()->activeBranchId();
-        if (! $branchId) {
+        $pharmacyId = (int) $r->user()->activePharmacyId();
+        if (! $pharmacyId) {
             return collect();
         }
 
-        return $this->stock->getNearExpiry($branchId, (int) $r->query('days', 90));
+        return $this->stock->getNearExpiry($pharmacyId, (int) $r->query('days', 90));
     }
 }

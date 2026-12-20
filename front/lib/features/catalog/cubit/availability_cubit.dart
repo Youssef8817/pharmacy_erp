@@ -47,7 +47,7 @@ class AvailabilityCubit extends Cubit<AvailabilityListState> {
   List<AvailabilityState> _latestByDrugBranch(List<AvailabilityState> items) {
     final byKey = <String, AvailabilityState>{};
     for (final item in items) {
-      byKey['${item.pharmacyId}:${item.branchId}:${item.drugId}'] = item;
+      byKey['${item.pharmacyId}:${item.drugId}'] = item;
     }
     return byKey.values.toList(growable: false);
   }

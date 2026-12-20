@@ -11,7 +11,7 @@ class Reservation extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'drug_id', 'stock_batch_id', 'qty', 'reserved_qty', 'patient_name', 'phone', 'status', 'expires_at', 'pickup_deadline'];
+    protected $fillable = ['pharmacy_id', 'drug_id', 'stock_batch_id', 'qty', 'reserved_qty', 'patient_name', 'phone', 'status', 'expires_at', 'pickup_deadline'];
 
     protected $casts = [
         'qty' => 'integer',
@@ -28,11 +28,6 @@ class Reservation extends Model
     public function pharmacy()
     {
         return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 
     public function batch()

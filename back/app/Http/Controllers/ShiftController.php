@@ -45,7 +45,6 @@ class ShiftController extends Controller
 
         $shift = $this->cashbox->openShift(
             (int) $user->activePharmacyId(),
-            $user->resolveBranchIdForWrite(),
             (int) $user->id,
             (float) $data['opening_balance'],
             $data['notes'] ?? null,
@@ -106,7 +105,6 @@ class ShiftController extends Controller
 
         $movement = $this->cashbox->record(
             $pharmacyId,
-            $user->resolveBranchIdForWrite(),
             $shift?->id,
             (int) $user->id,
             $data['type'],

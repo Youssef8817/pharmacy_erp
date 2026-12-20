@@ -1512,24 +1512,13 @@ class _OwnerCard extends StatelessWidget {
                 SizedBox(width: DesignTokens.space3),
                 Expanded(
                   child: Text(
-                    'ملخص المالك — الفروع النشطة: ${asIntOr(ownerData['branches_count'], 1)}',
+                    'ملخص المالك',
                     style: TextStyle(fontWeight: DesignTokens.weightBold),
                   ),
                 ),
               ],
             ),
             SizedBox(height: DesignTokens.space3),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => context.go('/branches'),
-                icon: Icon(LucideIcons.store, size: DesignTokens.iconSm),
-                label: Text(l10n.branchesTitle),
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: DesignTokens.space3),
-                ),
-              ),
-            ),
           ],
         ),
       ),

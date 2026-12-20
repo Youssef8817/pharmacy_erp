@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\AvailabilityState;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Services\CursorService;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
@@ -77,11 +76,10 @@ class PublicController extends Controller
         $last = $rows->last();
         $nextCursor = $last ? $this->cursor->encode($last->updated_at->format('Y-m-d H:i:s'), $last->id) : null;
 
-        // Transform to include pharmacy is_published status and the branch key
+        // Transform to include pharmacy is_published status
         $items = $rows->map(function ($row) {
             return [
                 'pharmacy_id' => $row->pharmacy_id,
-                'branch_id' => $row->branch_id,
                 'drug_id' => $row->drug_id,
                 'status' => $row->status,
                 'price' => $row->price,
@@ -112,11 +110,9 @@ class PublicController extends Controller
     public function createExternalReservation(Request $request, ReservationService $reservationService)
     {
         // Consumer contract: the ratelimit middleware already authenticated the
-        // caller's ApiClient key. Accept pharmacy_id (branch resolved server-side
-        // to the pharmacy's published branch) or an explicit branch_id.
+        // caller's ApiClient key. pharmacy_id identifies the target pharmacy.
         $request->validate([
-            'pharmacy_id' => 'nullable|exists:pharmacies,id',
-            'branch_id' => 'nullable|exists:pharmacy_branches,id',
+            'pharmacy_id' => 'required|exists:pharmacies,id',
             'drug_id' => 'required|exists:drugs,id',
             'qty' => 'required|integer|min:1',
             'patient_name' => 'nullable|string|max:255',
@@ -124,29 +120,10 @@ class PublicController extends Controller
             'external_ref' => 'nullable|string|max:255',
         ]);
 
-        if (! $request->filled('branch_id') && ! $request->filled('pharmacy_id')) {
-            throw ValidationException::withMessages([
-                'pharmacy_id' => 'Either pharmacy_id or branch_id is required.',
-            ]);
-        }
-
-        if ($request->filled('branch_id')) {
-            $branch = PharmacyBranch::findOrFail($request->branch_id);
-        } else {
-            $branch = PharmacyBranch::where('pharmacy_id', $request->pharmacy_id)
-                ->where('is_published', true)
-                ->orderBy('id')
-                ->first();
-
-            if (! $branch) {
-                throw ValidationException::withMessages([
-                    'pharmacy_id' => 'Pharmacy has no published branch.',
-                ]);
-            }
-        }
+        $pharmacyId = (int) $request->pharmacy_id;
 
         $reservation = $reservationService->createExternal(
-            $branch->id,
+            $pharmacyId,
             $request->drug_id,
             $request->qty,
             $request->patient_name,
@@ -157,7 +134,6 @@ class PublicController extends Controller
         return response()->json([
             'id' => $reservation->id,
             'pharmacy_id' => $reservation->pharmacy_id,
-            'branch_id' => $reservation->branch_id,
             'drug_id' => $reservation->drug_id,
             'qty' => $reservation->qty,
             'status' => $reservation->status,

@@ -523,11 +523,6 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                             icon: Icon(LucideIcons.barChart, size: DesignTokens.iconSm),
                             label: Text('رؤى البحث'),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => context.go('/branches'),
-                            icon: Icon(LucideIcons.refreshCw, size: DesignTokens.iconSm),
-                            label: Text('مزامنة النشر'),
-                          ),
                         ],
                       ),
                     ],

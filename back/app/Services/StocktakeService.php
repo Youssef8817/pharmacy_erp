@@ -14,12 +14,11 @@ class StocktakeService
     public function __construct(protected AvailabilityService $availability) {}
 
     /** Snapshot system quantities per batch. Partial = given drug ids only. */
-    public function create(int $pharmacyId, ?int $branchId, ?int $userId, string $type = 'full', ?array $drugIds = null, ?string $notes = null): Stocktake
+    public function create(int $pharmacyId, ?int $userId, string $type = 'full', ?array $drugIds = null, ?string $notes = null): Stocktake
     {
-        return DB::transaction(function () use ($pharmacyId, $branchId, $userId, $type, $drugIds, $notes) {
+        return DB::transaction(function () use ($pharmacyId, $userId, $type, $drugIds, $notes) {
             $stocktake = Stocktake::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'user_id' => $userId,
                 'type' => $type,
                 'status' => 'draft',
@@ -27,7 +26,6 @@ class StocktakeService
             ]);
 
             $batches = StockBatch::withoutGlobalScopes()
-                ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
                 ->where('pharmacy_id', $pharmacyId)
                 ->when($drugIds, fn ($q) => $q->whereIn('drug_id', $drugIds))
                 ->orderBy('drug_id')->orderBy('expiry_date')
@@ -115,7 +113,6 @@ class StocktakeService
 
                 StockMovement::create([
                     'pharmacy_id' => $stocktake->pharmacy_id,
-                    'branch_id' => $stocktake->branch_id,
                     'user_id' => $approverId,
                     'drug_id' => $item->drug_id,
                     'stock_batch_id' => $batch->id,
@@ -136,9 +133,7 @@ class StocktakeService
                 'approved_at' => now(),
             ]);
 
-            if ($stocktake->branch_id) {
-                $this->availability->updateAvailabilityForDrugs((int) $stocktake->branch_id, array_unique($drugIds));
-            }
+            $this->availability->updateAvailabilityForDrugs($stocktake->pharmacy_id, array_unique($drugIds));
 
             return $stocktake->load('items');
         });

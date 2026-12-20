@@ -6,7 +6,6 @@ import 'package:front/core/json_helpers.dart';
 import 'package:front/core/token_storage.dart';
 import 'package:front/features/auth/data/models/auth.dart';
 import 'package:front/features/auth/data/repositories/auth_repository.dart';
-import 'package:front/features/catalog/data/models/branch.dart';
 
 import 'auth_state.dart';
 
@@ -105,21 +104,6 @@ class AuthCubit extends Cubit<AuthState> {
     if (isClosed) return;
     if (state is AuthAuthenticated) {
       emit(const AuthUnauthenticated());
-    }
-  }
-
-  void setBranch(Branch branch) {
-    final current = state;
-    if (current is AuthAuthenticated && !isClosed) {
-      emit(
-        AuthAuthenticated(
-          current.user.copyWith(
-            branchId: branch.id,
-            branchName: branch.name,
-            pharmacyId: branch.pharmacyId,
-          ),
-        ),
-      );
     }
   }
 

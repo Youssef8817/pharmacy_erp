@@ -374,36 +374,6 @@ abstract class AppLocalizations {
   /// **'Amount paid is less than the total'**
   String get amountPaidLessThanTotal;
 
-  /// No description provided for @branchesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Branches'**
-  String get branchesTitle;
-
-  /// No description provided for @addBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Add branch'**
-  String get addBranch;
-
-  /// No description provided for @editBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit branch'**
-  String get editBranch;
-
-  /// No description provided for @deleteBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete branch'**
-  String get deleteBranch;
-
-  /// No description provided for @branchName.
-  ///
-  /// In en, this message translates to:
-  /// **'Branch name'**
-  String get branchName;
-
   /// No description provided for @address.
   ///
   /// In en, this message translates to:
@@ -415,24 +385,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone'**
   String get phone;
-
-  /// No description provided for @is24h.
-  ///
-  /// In en, this message translates to:
-  /// **'Open 24 hours'**
-  String get is24h;
-
-  /// No description provided for @published.
-  ///
-  /// In en, this message translates to:
-  /// **'Published'**
-  String get published;
-
-  /// No description provided for @generateApiKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate API key'**
-  String get generateApiKey;
 
   /// No description provided for @delete.
   ///
@@ -451,54 +403,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get save;
-
-  /// No description provided for @confirmDeleteBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this branch?'**
-  String get confirmDeleteBranch;
-
-  /// No description provided for @noBranches.
-  ///
-  /// In en, this message translates to:
-  /// **'No branches yet'**
-  String get noBranches;
-
-  /// No description provided for @syncStatusTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync Status'**
-  String get syncStatusTitle;
-
-  /// No description provided for @lastSyncedAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Last synced'**
-  String get lastSyncedAt;
-
-  /// No description provided for @pendingChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending changes'**
-  String get pendingChanges;
-
-  /// No description provided for @statusSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Synced'**
-  String get statusSynced;
-
-  /// No description provided for @statusNotSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Not synced'**
-  String get statusNotSynced;
-
-  /// No description provided for @syncNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync now'**
-  String get syncNow;
 
   /// No description provided for @syncCompleted.
   ///
@@ -883,12 +787,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Batch'**
   String get batchShort;
-
-  /// No description provided for @selectBranch.
-  ///
-  /// In en, this message translates to:
-  /// **'Select branch'**
-  String get selectBranch;
 
   /// No description provided for @onboardingTitle.
   ///

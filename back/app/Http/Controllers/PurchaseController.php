@@ -44,14 +44,14 @@ class PurchaseController extends Controller
     public function store(StorePurchaseRequest $request)
     {
         $user = $request->user();
-        $branchId = $user->resolveBranchIdForWrite();
+        $pharmacyId = (int) $user->activePharmacyId();
 
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'المستخدم غير مرتبط بصيدلية.']);
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
         return $this->purchase->createInvoice(
-            $branchId,
+            $pharmacyId,
             $request->input('supplier_id'),
             $request->input('items'),
             [

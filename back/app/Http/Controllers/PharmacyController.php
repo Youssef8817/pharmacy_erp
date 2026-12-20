@@ -63,8 +63,6 @@ class PharmacyController extends Controller
         if (empty($pharmacy->code)) {
             $pharmacy->update(['code' => 'PH-'.str_pad((string) $pharmacy->id, 4, '0', STR_PAD_LEFT)]);
         }
-        // Single operational location per pharmacy in MVP (no branch mgmt UI).
-        $pharmacy->ensureDefaultBranch();
 
         return response()->json($pharmacy->loadCount(['users', 'sales', 'stockBatches']), 201);
     }

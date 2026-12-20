@@ -13,7 +13,7 @@ class Expense extends Model
 
     public const CATEGORIES = ['rent', 'utilities', 'salaries', 'maintenance', 'operations', 'other'];
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'shift_id', 'user_id', 'category', 'amount', 'description', 'payment_method', 'expense_date', 'attachment_url'];
+    protected $fillable = ['pharmacy_id', 'shift_id', 'user_id', 'category', 'amount', 'description', 'payment_method', 'expense_date', 'attachment_url'];
 
     protected $casts = [
         'amount' => 'decimal:2',

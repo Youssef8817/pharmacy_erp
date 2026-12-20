@@ -51,14 +51,12 @@ void main() {
     test('AvailabilityState parses public delta rows', () {
       final a = AvailabilityState.fromJson({
         'pharmacy_id': 7,
-        'branch_id': 3,
         'drug_id': 9,
         'status': 'available',
         'price': '9.99',
         'updated_at': '2026-12-08T12:00:00Z',
         'is_published': true,
       });
-      expect(a.branchId, 3);
       expect(a.price, 9.99);
       expect(a.isPublished, isTrue);
     });

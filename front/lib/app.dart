@@ -14,18 +14,15 @@ import 'package:front/features/auth/cubit/auth_cubit.dart';
 import 'package:front/features/auth/cubit/auth_state.dart';
 import 'package:front/features/auth/presentation/login_screen.dart';
 import 'package:front/features/catalog/cubit/availability_cubit.dart';
-import 'package:front/features/catalog/cubit/branches_cubit.dart';
 import 'package:front/features/catalog/cubit/drugs_cubit.dart';
 import 'package:front/features/catalog/cubit/pharmacies_cubit.dart';
 import 'package:front/features/inventory/cubit/purchases_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_adjustments_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_batches_cubit.dart';
 import 'package:front/features/inventory/inventory_screen.dart';
-import 'package:front/features/pharma_finder/branch_selector.dart';
 import 'package:front/features/pharma_finder/cubit/pharma_finder_cubit.dart';
 import 'package:front/features/pharma_finder/reservations_screen.dart';
 import 'package:front/features/pharma_finder/search_insights_screen.dart';
-import 'package:front/features/pharma_finder/sync_status_screen.dart';
 import 'package:front/features/pos/cubit/cart_cubit.dart';
 import 'package:front/features/pos/cubit/reservations_cubit.dart';
 import 'package:front/features/pos/cubit/sales_cubit.dart';
@@ -110,20 +107,6 @@ GoRouter createAppRouter(AuthCubit authCubit) {
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/', builder: (_, _) => const HomeShell()),
-      GoRoute(
-        path: '/branches',
-        builder: (_, _) => const BranchSelectorScreen(),
-      ),
-      GoRoute(
-        path: '/sync-status/:branchId',
-        redirect: (context, state) {
-          final id = int.tryParse(state.pathParameters['branchId'] ?? '');
-          return id == null ? '/branches' : null;
-        },
-        builder: (_, state) => SyncStatusScreen(
-          branchId: int.tryParse(state.pathParameters['branchId'] ?? '') ?? 0,
-        ),
-      ),
       GoRoute(
         path: '/reservations',
         builder: (_, _) => const ReservationsScreen(),
@@ -232,7 +215,6 @@ class _PharmacyAppState extends State<PharmacyApp> {
             BlocProvider<ReportsCubit>(create: (_) => sl<ReportsCubit>()),
             BlocProvider<DrugsCubit>(create: (_) => sl<DrugsCubit>()),
             BlocProvider<PharmaciesCubit>(create: (_) => sl<PharmaciesCubit>()),
-            BlocProvider<BranchesCubit>(create: (_) => sl<BranchesCubit>()),
             BlocProvider<AvailabilityCubit>(
               create: (_) => sl<AvailabilityCubit>(),
             ),
@@ -561,15 +543,6 @@ class _HomeShellState extends State<HomeShell> {
               icon: const Icon(LucideIcons.logOut, size: DesignTokens.iconMd),
               onPressed: () => context.read<AuthCubit>().logout(),
             ),
-            if (isMobile)
-              IconButton(
-                tooltip: l10n.branchesTitle,
-                icon: const Icon(
-                  LucideIcons.gitBranch,
-                  size: DesignTokens.iconMd,
-                ),
-                onPressed: () => context.go('/branches'),
-              ),
           ],
         );
 
@@ -624,7 +597,6 @@ class _DesktopTopBar extends StatelessWidget {
     required this.onToggleTheme,
     required this.onToggleLocale,
     required this.onLogout,
-    required this.onBranches,
     required this.onSearchTap,
   });
 
@@ -632,7 +604,6 @@ class _DesktopTopBar extends StatelessWidget {
   final VoidCallback onToggleTheme;
   final VoidCallback onToggleLocale;
   final VoidCallback onLogout;
-  final VoidCallback onBranches;
   final VoidCallback onSearchTap;
 
   @override
@@ -669,46 +640,6 @@ class _DesktopTopBar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  InkWell(
-                    onTap: onBranches,
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DesignTokens.space3,
-                        vertical: DesignTokens.space2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: pillBg,
-                        borderRadius: BorderRadius.circular(
-                          DesignTokens.radiusMd,
-                        ),
-                        border: Border.all(color: border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            LucideIcons.store,
-                            size: DesignTokens.iconSm,
-                            color: AppColors.electricTeal,
-                          ),
-                          const SizedBox(width: DesignTokens.space2),
-                          Text(
-                            pharmacyState.active?.name ?? l10n.myPharmacy,
-                            style: const TextStyle(
-                              fontWeight: DesignTokens.weightBold,
-                              fontSize: 13,
-                            ),
-                          ),
-                          const SizedBox(width: DesignTokens.space1),
-                          const Icon(
-                            LucideIcons.chevronDown,
-                            size: DesignTokens.iconSm,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                   const SizedBox(width: DesignTokens.space4),
                   Expanded(
                     child: InkWell(

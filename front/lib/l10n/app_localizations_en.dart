@@ -149,34 +149,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amountPaidLessThanTotal => 'Amount paid is less than the total';
 
   @override
-  String get branchesTitle => 'Branches';
-
-  @override
-  String get addBranch => 'Add branch';
-
-  @override
-  String get editBranch => 'Edit branch';
-
-  @override
-  String get deleteBranch => 'Delete branch';
-
-  @override
-  String get branchName => 'Branch name';
-
-  @override
   String get address => 'Address';
 
   @override
   String get phone => 'Phone';
-
-  @override
-  String get is24h => 'Open 24 hours';
-
-  @override
-  String get published => 'Published';
-
-  @override
-  String get generateApiKey => 'Generate API key';
 
   @override
   String get delete => 'Delete';
@@ -186,30 +162,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get save => 'Save';
-
-  @override
-  String get confirmDeleteBranch => 'Delete this branch?';
-
-  @override
-  String get noBranches => 'No branches yet';
-
-  @override
-  String get syncStatusTitle => 'Sync Status';
-
-  @override
-  String get lastSyncedAt => 'Last synced';
-
-  @override
-  String get pendingChanges => 'Pending changes';
-
-  @override
-  String get statusSynced => 'Synced';
-
-  @override
-  String get statusNotSynced => 'Not synced';
-
-  @override
-  String get syncNow => 'Sync now';
 
   @override
   String get syncCompleted => 'Sync completed';
@@ -402,9 +354,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get batchShort => 'Batch';
-
-  @override
-  String get selectBranch => 'Select branch';
 
   @override
   String get onboardingTitle => 'Pharmacy Onboarding';

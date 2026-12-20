@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 import 'package:front/features/catalog/data/models/availability.dart';
-import 'package:front/features/catalog/data/models/branch.dart';
 import 'package:front/features/catalog/data/models/drug.dart';
 import 'package:front/features/catalog/data/models/pharmacy.dart';
 
@@ -82,39 +81,6 @@ class PharmaciesState extends Equatable {
 
   @override
   List<Object?> get props => [status, items, nextCursor, hasMore, error];
-}
-
-class BranchesState extends Equatable {
-  final ListStatus status;
-  final List<Branch> items;
-  final SyncStatus? syncStatus;
-  final String? error;
-
-  const BranchesState({
-    this.status = ListStatus.initial,
-    this.items = const [],
-    this.syncStatus,
-    this.error,
-  });
-
-  BranchesState copyWith({
-    ListStatus? status,
-    List<Branch>? items,
-    Object? syncStatus = unset,
-    Object? error = unset,
-  }) {
-    return BranchesState(
-      status: status ?? this.status,
-      items: items ?? this.items,
-      syncStatus: identical(syncStatus, unset)
-          ? this.syncStatus
-          : syncStatus as SyncStatus?,
-      error: identical(error, unset) ? this.error : error as String?,
-    );
-  }
-
-  @override
-  List<Object?> get props => [status, items, syncStatus, error];
 }
 
 class AvailabilityListState extends Equatable {

@@ -41,16 +41,15 @@ class ReturnController extends Controller
             'items.*.condition' => 'nullable|in:sellable,inspect,damaged',
         ]);
 
-        $branchId = $user->resolveBranchIdForWrite();
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'لا توجد صيدلية نشطة.']);
+        $pharmacyId = (int) $user->activePharmacyId();
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'لا توجد صيدلية نشطة.']);
         }
 
-        $pharmacyId = (int) $user->activePharmacyId();
         $shiftId = $this->cashbox->currentShift($pharmacyId, (int) $user->id)?->id;
 
         $return = $this->returns->createCustomerReturn(
-            $branchId,
+            $pharmacyId,
             (int) $data['sale_id'],
             $data['items'],
             $data['reason'] ?? null,
@@ -82,13 +81,13 @@ class ReturnController extends Controller
             'items.*.purchase_item_id' => 'nullable|exists:purchase_items,id',
         ]);
 
-        $branchId = $user->resolveBranchIdForWrite();
-        if (! $branchId) {
-            throw ValidationException::withMessages(['branch' => 'لا توجد صيدلية نشطة.']);
+        $pharmacyId = (int) $user->activePharmacyId();
+        if (! $pharmacyId) {
+            throw ValidationException::withMessages(['pharmacy' => 'لا توجد صيدلية نشطة.']);
         }
 
         $return = $this->returns->createSupplierReturn(
-            $branchId,
+            $pharmacyId,
             (int) $data['purchase_invoice_id'],
             $data['items'],
             $data['reason'] ?? null,

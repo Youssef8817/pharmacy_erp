@@ -25,12 +25,10 @@ class User {
   final String email;
   final String? role;
   final int? pharmacyId;
-  final int? branchId;
 
   /// Pharmacy display name, resolved from the nested `pharmacy` relation
   /// on `/me` when present.
   final String? pharmacyName;
-  final String? branchName;
   final String? createdAt;
   final String? phone;
   final String? status;
@@ -51,9 +49,7 @@ class User {
     required this.email,
     this.role,
     this.pharmacyId,
-    this.branchId,
     this.pharmacyName,
-    this.branchName,
     this.createdAt,
     this.phone,
     this.status,
@@ -82,11 +78,9 @@ class User {
       email: asStringOr(json['email'], ''),
       role: asString(json['role']),
       pharmacyId: asInt(json['pharmacy_id']),
-      branchId: asInt(json['branch_id']),
       pharmacyName: pharmacy is Map
           ? asString(pharmacy['name']) ?? asString(json['pharmacy_name'])
           : asString(json['pharmacy_name']),
-      branchName: asString(json['branch_name']),
       createdAt: asString(json['created_at']),
       phone: asString(json['phone']),
       status: asString(json['status']),
@@ -109,9 +103,7 @@ class User {
     'email': email,
     'role': role,
     'pharmacy_id': pharmacyId,
-    'branch_id': branchId,
     'pharmacy_name': pharmacyName,
-    'branch_name': branchName,
     'created_at': createdAt,
     'phone': phone,
     'status': status,
@@ -127,9 +119,7 @@ class User {
     String? email,
     String? role,
     int? pharmacyId,
-    int? branchId,
     String? pharmacyName,
-    String? branchName,
     String? createdAt,
     String? phone,
     String? status,
@@ -143,9 +133,7 @@ class User {
       email: email ?? this.email,
       role: role ?? this.role,
       pharmacyId: pharmacyId ?? this.pharmacyId,
-      branchId: branchId ?? this.branchId,
       pharmacyName: pharmacyName ?? this.pharmacyName,
-      branchName: branchName ?? this.branchName,
       createdAt: createdAt ?? this.createdAt,
       phone: phone ?? this.phone,
       status: status ?? this.status,
@@ -165,9 +153,7 @@ class User {
           email == other.email &&
           role == other.role &&
           pharmacyId == other.pharmacyId &&
-          branchId == other.branchId &&
           pharmacyName == other.pharmacyName &&
-          branchName == other.branchName &&
           createdAt == other.createdAt;
 
   @override
@@ -177,9 +163,7 @@ class User {
     email,
     role,
     pharmacyId,
-    branchId,
     pharmacyName,
-    branchName,
     createdAt,
   );
 

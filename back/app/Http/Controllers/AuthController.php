@@ -18,7 +18,6 @@ class AuthController extends Controller
         $data['accessible_pharmacies'] = $u->accessiblePharmacies();
         $data['permissions'] = $u->resolvedPermissions();
         $data['active_pharmacy_id'] = $u->activePharmacyId();
-        $data['active_branch_id'] = $u->activeBranchId();
 
         $payload = ['user' => $data];
         if ($withToken) {
@@ -34,7 +33,6 @@ class AuthController extends Controller
         $p = Pharmacy::create(['name' => $r->pharmacy_name]);
         $u = User::create(['name' => $r->name, 'email' => $r->email, 'password' => Hash::make($r->password), 'role' => 'owner', 'pharmacy_id' => $p->id]);
         $p->update(['owner_user_id' => $u->id, 'code' => 'PH-'.str_pad((string) $p->id, 4, '0', STR_PAD_LEFT)]);
-        $p->ensureDefaultBranch();
 
         return response()->json($this->payload($u, true));
     }

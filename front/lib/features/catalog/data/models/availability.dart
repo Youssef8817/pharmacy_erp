@@ -4,7 +4,6 @@ import 'package:front/core/json_helpers.dart';
 /// One row of `GET /public/v1/availability/changes`.
 class AvailabilityState {
   final int pharmacyId;
-  final int? branchId;
   final int drugId;
   final String status;
   final double? price;
@@ -13,7 +12,6 @@ class AvailabilityState {
 
   const AvailabilityState({
     required this.pharmacyId,
-    this.branchId,
     required this.drugId,
     required this.status,
     this.price,
@@ -24,7 +22,6 @@ class AvailabilityState {
   factory AvailabilityState.fromJson(Map<String, dynamic> json) {
     return AvailabilityState(
       pharmacyId: asIntOr(json['pharmacy_id'], 0),
-      branchId: asInt(json['branch_id']),
       drugId: asIntOr(json['drug_id'], 0),
       status: asStringOr(json['status'], ''),
       price: asDouble(json['price']),
@@ -35,7 +32,6 @@ class AvailabilityState {
 
   Map<String, dynamic> toJson() => {
     'pharmacy_id': pharmacyId,
-    'branch_id': branchId,
     'drug_id': drugId,
     'status': status,
     'price': price,
@@ -45,7 +41,6 @@ class AvailabilityState {
 
   AvailabilityState copyWith({
     int? pharmacyId,
-    int? branchId,
     int? drugId,
     String? status,
     double? price,
@@ -54,7 +49,6 @@ class AvailabilityState {
   }) {
     return AvailabilityState(
       pharmacyId: pharmacyId ?? this.pharmacyId,
-      branchId: branchId ?? this.branchId,
       drugId: drugId ?? this.drugId,
       status: status ?? this.status,
       price: price ?? this.price,
@@ -69,7 +63,6 @@ class AvailabilityState {
       other is AvailabilityState &&
           runtimeType == other.runtimeType &&
           pharmacyId == other.pharmacyId &&
-          branchId == other.branchId &&
           drugId == other.drugId &&
           status == other.status &&
           price == other.price &&
@@ -79,7 +72,6 @@ class AvailabilityState {
   @override
   int get hashCode => Object.hash(
     pharmacyId,
-    branchId,
     drugId,
     status,
     price,

@@ -8,11 +8,9 @@ import 'package:front/core/token_storage.dart';
 import 'package:front/features/auth/cubit/auth_cubit.dart';
 import 'package:front/features/auth/data/repositories/auth_repository.dart';
 import 'package:front/features/catalog/cubit/availability_cubit.dart';
-import 'package:front/features/catalog/cubit/branches_cubit.dart';
 import 'package:front/features/catalog/cubit/drugs_cubit.dart';
 import 'package:front/features/catalog/cubit/pharmacies_cubit.dart';
 import 'package:front/features/catalog/data/repositories/availability_repository.dart';
-import 'package:front/features/catalog/data/repositories/branch_repository.dart';
 import 'package:front/features/catalog/data/repositories/drug_repository.dart';
 import 'package:front/features/catalog/data/repositories/pharma_finder_repository.dart';
 import 'package:front/features/catalog/data/repositories/pharmacy_repository.dart';
@@ -138,9 +136,6 @@ Future<void> init() async {
   sl.registerLazySingleton<AvailabilityRepository>(
     () => AvailabilityRepository(sl<ApiClientInterface>()),
   );
-  sl.registerLazySingleton<BranchRepository>(
-    () => BranchRepository(sl<ApiClientInterface>()),
-  );
   sl.registerLazySingleton<PharmaFinderRepository>(
     () => PharmaFinderRepository(sl<ApiClientInterface>()),
   );
@@ -216,9 +211,6 @@ Future<void> init() async {
   sl.registerFactory<ShiftCubit>(() => ShiftCubit(sl<SaasRepository>()));
   sl.registerFactory<PharmaciesCubit>(
     () => PharmaciesCubit(sl<PharmacyRepository>()),
-  );
-  sl.registerFactory<BranchesCubit>(
-    () => BranchesCubit(sl<BranchRepository>()),
   );
   sl.registerFactory<AvailabilityCubit>(
     () => AvailabilityCubit(sl<AvailabilityRepository>()),

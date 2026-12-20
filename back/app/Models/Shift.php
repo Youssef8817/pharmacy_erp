@@ -10,7 +10,7 @@ class Shift extends Model
 {
     use BelongsToPharmacy, HasFactory;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'user_id', 'opening_balance', 'cash_sales', 'card_sales', 'refunds', 'expenses_total', 'cash_in', 'cash_out', 'expected_cash', 'actual_cash', 'difference', 'status', 'opened_at', 'closed_at', 'close_notes'];
+    protected $fillable = ['pharmacy_id', 'user_id', 'opening_balance', 'cash_sales', 'card_sales', 'refunds', 'expenses_total', 'cash_in', 'cash_out', 'expected_cash', 'actual_cash', 'difference', 'status', 'opened_at', 'closed_at', 'close_notes'];
 
     protected $casts = [
         'opening_balance' => 'decimal:2',

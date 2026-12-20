@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PharmacyBranch;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
 use Illuminate\Support\Collection;
@@ -16,15 +15,11 @@ class StockService
         protected FefoService $fefo
     ) {}
 
-    public function receive(int $branchId, int $drugId, string $batchNo, string $expiryDate, int $qty, array $extra = [], ?int $userId = null): StockBatch
+    public function receive(int $pharmacyId, int $drugId, string $batchNo, string $expiryDate, int $qty, array $extra = [], ?int $userId = null): StockBatch
     {
-        return DB::transaction(function () use ($branchId, $drugId, $batchNo, $expiryDate, $qty, $extra, $userId) {
-            $branch = PharmacyBranch::find($branchId);
-            $pharmacyId = $branch?->pharmacy_id;
-
+        return DB::transaction(function () use ($pharmacyId, $drugId, $batchNo, $expiryDate, $qty, $extra, $userId) {
             $batch = StockBatch::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'supplier_id' => $extra['supplier_id'] ?? null,
                 'drug_id' => $drugId,
                 'batch_no' => $batchNo,
@@ -37,7 +32,6 @@ class StockService
 
             StockMovement::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'user_id' => $userId,
                 'drug_id' => $drugId,
                 'stock_batch_id' => $batch->id,
@@ -49,16 +43,16 @@ class StockService
                 'ref' => 'manual',
             ]);
 
-            $this->availability->updateAvailability($branchId, $drugId);
+            $this->availability->updateAvailability($pharmacyId, $drugId);
 
             return $batch;
         });
     }
 
-    public function adjust(int $branchId, int $drugId, int $batchId, int $qtyChange, string $reason, ?int $userId = null): void
+    public function adjust(int $pharmacyId, int $drugId, int $batchId, int $qtyChange, string $reason, ?int $userId = null): void
     {
-        DB::transaction(function () use ($branchId, $drugId, $batchId, $qtyChange, $reason, $userId) {
-            $batch = StockBatch::where('branch_id', $branchId)
+        DB::transaction(function () use ($pharmacyId, $drugId, $batchId, $qtyChange, $reason, $userId) {
+            $batch = StockBatch::where('pharmacy_id', $pharmacyId)
                 ->where('id', $batchId)
                 ->lockForUpdate()
                 ->first();
@@ -80,12 +74,8 @@ class StockService
             $batch->qty = $newQty;
             $batch->save();
 
-            $branch = PharmacyBranch::find($branchId);
-            $pharmacyId = $branch?->pharmacy_id;
-
             StockMovement::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'user_id' => $userId,
                 'drug_id' => $drugId,
                 'stock_batch_id' => $batch->id,
@@ -97,13 +87,13 @@ class StockService
                 'ref' => $reason,
             ]);
 
-            $this->availability->updateAvailability($branchId, $drugId);
+            $this->availability->updateAvailability($pharmacyId, $drugId);
         });
     }
 
-    public function getLowStock(int $branchId, int $threshold = 5): Collection
+    public function getLowStock(int $pharmacyId, int $threshold = 5): Collection
     {
-        return StockBatch::where('branch_id', $branchId)
+        return StockBatch::where('pharmacy_id', $pharmacyId)
             ->select('drug_id')
             ->selectRaw('SUM(qty) as total')
             ->groupBy('drug_id')
@@ -111,9 +101,9 @@ class StockService
             ->get();
     }
 
-    public function getNearExpiry(int $branchId, int $days = 90): Collection
+    public function getNearExpiry(int $pharmacyId, int $days = 90): Collection
     {
-        return StockBatch::where('branch_id', $branchId)
+        return StockBatch::where('pharmacy_id', $pharmacyId)
             ->where('expiry_date', '<=', now()->addDays($days)->toDateString())
             ->where('qty', '>', 0)
             ->orderBy('expiry_date')

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\AvailabilityState;
 use App\Models\Drug;
-use App\Models\PharmacyBranch;
 use App\Models\StockBatch;
 
 class AvailabilityService
@@ -23,9 +22,9 @@ class AvailabilityService
         return 'in_stock';
     }
 
-    public function computeStatusForDrug(int $branchId, int $drugId): string
+    public function computeStatusForDrug(int $pharmacyId, int $drugId): string
     {
-        $total = StockBatch::where('branch_id', $branchId)
+        $total = StockBatch::where('pharmacy_id', $pharmacyId)
             ->where('drug_id', $drugId)
             ->where('expiry_date', '>=', now()->toDateString())
             ->sum('qty');
@@ -38,12 +37,12 @@ class AvailabilityService
         return Drug::find($drugId)?->price ?? 0.0;
     }
 
-    public function updateAvailability(int $branchId, int $drugId): bool
+    public function updateAvailability(int $pharmacyId, int $drugId): bool
     {
-        $status = $this->computeStatusForDrug($branchId, $drugId);
+        $status = $this->computeStatusForDrug($pharmacyId, $drugId);
         $price = $this->getPrice($drugId);
 
-        $previous = AvailabilityState::where('branch_id', $branchId)
+        $previous = AvailabilityState::where('pharmacy_id', $pharmacyId)
             ->where('drug_id', $drugId)
             ->first();
 
@@ -55,9 +54,6 @@ class AvailabilityService
             return false;
         }
 
-        $branch = PharmacyBranch::find($branchId);
-        $pharmacyId = $branch?->pharmacy_id;
-
         if ($previous) {
             $previous->update([
                 'previous_status' => $previousStatus,
@@ -67,7 +63,6 @@ class AvailabilityService
         } else {
             AvailabilityState::create([
                 'pharmacy_id' => $pharmacyId,
-                'branch_id' => $branchId,
                 'drug_id' => $drugId,
                 'status' => $status,
                 'price' => $price,
@@ -78,12 +73,12 @@ class AvailabilityService
         return $previousStatus !== $status || $previousPrice != $price;
     }
 
-    public function updateAvailabilityForDrugs(int $branchId, array $drugIds): array
+    public function updateAvailabilityForDrugs(int $pharmacyId, array $drugIds): array
     {
         $changed = [];
 
         foreach ($drugIds as $drugId) {
-            $statusChanged = $this->updateAvailability($branchId, $drugId);
+            $statusChanged = $this->updateAvailability($pharmacyId, $drugId);
             if ($statusChanged) {
                 $changed[] = $drugId;
             }
@@ -92,9 +87,9 @@ class AvailabilityService
         return $changed;
     }
 
-    public function getAvailabilityState(int $branchId, int $drugId): ?AvailabilityState
+    public function getAvailabilityState(int $pharmacyId, int $drugId): ?AvailabilityState
     {
-        return AvailabilityState::where('branch_id', $branchId)
+        return AvailabilityState::where('pharmacy_id', $pharmacyId)
             ->where('drug_id', $drugId)
             ->first();
     }

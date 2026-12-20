@@ -5,7 +5,6 @@ import 'package:front/features/auth/cubit/auth_cubit.dart';
 import 'package:front/features/auth/cubit/auth_state.dart';
 import 'package:front/features/auth/data/models/auth.dart';
 import 'package:front/features/auth/data/repositories/auth_repository.dart';
-import 'package:front/features/catalog/data/models/branch.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
@@ -22,11 +21,9 @@ void main() {
       id: 1,
       name: 'Test User',
       email: 'test@example.com',
-      role: 'pharmacist',
-      pharmacyId: 1,
-      branchId: 1,
-      pharmacyName: 'Test Pharmacy',
-      branchName: 'Main Branch',
+  role: 'pharmacist',
+  pharmacyId: 1,
+  pharmacyName: 'Test Pharmacy',
     );
 
     const testToken = 'test_token_123';
@@ -196,36 +193,6 @@ void main() {
         verify: (_) {
           verify(() => mockTokenStorage.clear()).called(1);
         },
-      );
-    });
-
-    group('setBranch', () {
-      const testBranch = Branch(
-        id: 2,
-        pharmacyId: 1,
-        name: 'New Branch',
-        address: 'New Address',
-        phone: '123456789',
-      );
-
-      blocTest<AuthCubit, AuthState>(
-        'updates user with new branch when authenticated',
-        build: () => authCubit,
-        seed: () => const AuthAuthenticated(testUser),
-        act: (cubit) => cubit.setBranch(testBranch),
-        expect: () => [
-          isA<AuthAuthenticated>()
-              .having((s) => s.user.branchId, 'branchId', testBranch.id)
-              .having((s) => s.user.branchName, 'branchName', testBranch.name),
-        ],
-      );
-
-      blocTest<AuthCubit, AuthState>(
-        'does nothing when not authenticated',
-        build: () => authCubit,
-        seed: () => const AuthUnauthenticated(),
-        act: (cubit) => cubit.setBranch(testBranch),
-        expect: () => [],
       );
     });
 

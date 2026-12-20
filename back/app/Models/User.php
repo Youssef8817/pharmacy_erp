@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'pharmacy_id', 'branch_id', 'role', 'status', 'permissions', 'last_login_at'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'pharmacy_id', 'role', 'status', 'permissions', 'last_login_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -44,11 +44,6 @@ class User extends Authenticatable
     public function pharmacy()
     {
         return $this->belongsTo(Pharmacy::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 
     public function hasRole(string|array $role): bool
@@ -119,66 +114,6 @@ class User extends Authenticatable
         $app->instance('active_pharmacy_id', $id);
 
         return $id;
-    }
-
-    /**
-     * The pharmacy's single operational stock location. Legacy
-     * pharmacy_branches rows are kept only as the public-finder publish
-     * target / stock location key — the ERP has no branch management.
-     * Prefers the user's assigned branch when it belongs to the active
-     * pharmacy, otherwise the pharmacy's first branch (created lazily
-     * only on write paths, never here).
-     */
-    public function activeBranchId(): ?int
-    {
-        $app = app();
-        if ($app->bound('active_branch_id')) {
-            $cached = $app->make('active_branch_id');
-
-            return $cached instanceof \stdClass ? null : $cached;
-        }
-        // PharmacyBranch itself uses BelongsToPharmacy: without this guard
-        // the lookup below re-enters the scope and recurses forever.
-        $app->instance('active_branch_id', new \stdClass);
-
-        $pharmacyId = $this->activePharmacyId();
-        $branchId = null;
-
-        if ($pharmacyId) {
-            if ($this->branch_id) {
-                $belongs = PharmacyBranch::whereKey($this->branch_id)
-                    ->where('pharmacy_id', $pharmacyId)
-                    ->exists();
-                if ($belongs) {
-                    $branchId = (int) $this->branch_id;
-                }
-            }
-            $branchId ??= PharmacyBranch::where('pharmacy_id', $pharmacyId)
-                ->orderBy('id')->value('id');
-            $branchId = $branchId ? (int) $branchId : null;
-        }
-
-        $app->instance('active_branch_id', $branchId);
-
-        return $branchId;
-    }
-
-    /** Branch to write operational rows against; creates the pharmacy's
-     *  single default branch lazily on first write (legacy rows with a
-     *  null branch remain readable via pharmacy_id scopes). */
-    public function resolveBranchIdForWrite(): ?int
-    {
-        $branchId = $this->activeBranchId();
-        if ($branchId) {
-            return $branchId;
-        }
-        $pharmacyId = $this->activePharmacyId();
-        if (! $pharmacyId) {
-            return null;
-        }
-        $pharmacy = Pharmacy::find($pharmacyId);
-
-        return $pharmacy ? (int) $pharmacy->ensureDefaultBranch()->id : null;
     }
 
     public function isSuspended(): bool

@@ -11,7 +11,7 @@ class Sale extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'user_id', 'shift_id', 'subtotal', 'total', 'discount', 'cogs', 'payment_method', 'cash_amount', 'card_amount', 'status', 'client_request_id'];
+    protected $fillable = ['pharmacy_id', 'user_id', 'shift_id', 'subtotal', 'total', 'discount', 'cogs', 'payment_method', 'cash_amount', 'card_amount', 'status', 'client_request_id'];
 
     protected $casts = [
         'total' => 'decimal:2',
@@ -25,11 +25,6 @@ class Sale extends Model
     public function items()
     {
         return $this->hasMany(SaleItem::class);
-    }
-
-    public function branch()
-    {
-        return $this->belongsTo(PharmacyBranch::class, 'branch_id');
     }
 
     public function user()

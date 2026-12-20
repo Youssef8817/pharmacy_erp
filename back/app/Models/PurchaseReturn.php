@@ -11,7 +11,7 @@ class PurchaseReturn extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'branch_id', 'purchase_invoice_id', 'supplier_id', 'user_id', 'reason', 'amount', 'status'];
+    protected $fillable = ['pharmacy_id', 'purchase_invoice_id', 'supplier_id', 'user_id', 'reason', 'amount', 'status'];
 
     protected $casts = [
         'amount' => 'decimal:2',

@@ -31,7 +31,6 @@ class StocktakeController extends Controller
         $user = $r->user();
         $stocktake = $this->stocktakes->create(
             (int) $user->activePharmacyId(),
-            $user->resolveBranchIdForWrite(),
             (int) $user->id,
             $data['type'] ?? 'full',
             $data['drug_ids'] ?? null,

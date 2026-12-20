@@ -21,11 +21,6 @@ class Pharmacy extends Model
         'last_activity_at' => 'datetime',
     ];
 
-    public function branches()
-    {
-        return $this->hasMany(PharmacyBranch::class);
-    }
-
     public function users()
     {
         return $this->hasMany(User::class);
@@ -34,11 +29,6 @@ class Pharmacy extends Model
     public function owner()
     {
         return $this->belongsTo(User::class, 'owner_user_id');
-    }
-
-    public function defaultBranch()
-    {
-        return $this->hasOne(PharmacyBranch::class)->oldestOfMany();
     }
 
     public function sales()
@@ -71,15 +61,5 @@ class Pharmacy extends Model
         $settings = $this->settings ?? [];
 
         return $settings[$key] ?? $default;
-    }
-
-    public function ensureDefaultBranch(): PharmacyBranch
-    {
-        return $this->branches()->firstOrCreate([], [
-            'name' => $this->name,
-            'address' => $this->address,
-            'phone' => $this->phone,
-            'is_published' => false,
-        ]);
     }
 }

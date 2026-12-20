@@ -13,7 +13,6 @@ class SearchInsightsScreen extends StatefulWidget {
 
 class _SearchInsightsScreenState extends State<SearchInsightsScreen> {
   final _daysController = TextEditingController(text: '30');
-  final _branchIdController = TextEditingController();
 
   @override
   void initState() {
@@ -26,18 +25,13 @@ class _SearchInsightsScreenState extends State<SearchInsightsScreen> {
   @override
   void dispose() {
     _daysController.dispose();
-    _branchIdController.dispose();
     super.dispose();
   }
 
   void _load() {
     final days = int.tryParse(_daysController.text.trim()) ?? 30;
-    final branchId = _branchIdController.text.trim().isEmpty
-        ? null
-        : int.tryParse(_branchIdController.text.trim());
     context.read<PharmaFinderCubit>().getSearchInsights(
       days: days.clamp(1, 365),
-      branchId: branchId,
     );
   }
 
@@ -58,18 +52,6 @@ class _SearchInsightsScreenState extends State<SearchInsightsScreen> {
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: l10n.periodDays,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _branchIdController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.drugIdLabel,
                       border: const OutlineInputBorder(),
                       isDense: true,
                     ),
