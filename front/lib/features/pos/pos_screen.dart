@@ -209,7 +209,9 @@ class _PosScreenState extends State<PosScreen> {
 
     int? shiftId;
     try {
-      final section = context.read<SaasOpsCubit>().state.section('currentShift');
+      final section = context.read<SaasOpsCubit>().state.section(
+        'currentShift',
+      );
       if (section is Map && section['id'] != null) {
         shiftId = int.tryParse('${section['id']}');
       }
@@ -222,8 +224,8 @@ class _PosScreenState extends State<PosScreen> {
     final snapshot = method == 'card'
         ? cart.copyWith(amountPaidCents: totalCents)
         : (method == 'mixed'
-            ? cart.copyWith(amountPaidCents: cart.amountPaidCents)
-            : cart);
+              ? cart.copyWith(amountPaidCents: cart.amountPaidCents)
+              : cart);
     _pendingRequestId = null;
     final request = CreateSaleRequest(
       items: cart.items
@@ -292,7 +294,9 @@ class _PosScreenState extends State<PosScreen> {
         content: Text(message),
         backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DesignTokens.radiusMd)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        ),
       ),
     );
   }
@@ -359,7 +363,11 @@ class _PosScreenState extends State<PosScreen> {
             ],
           ),
         ),
-        VerticalDivider(width: 1, thickness: 1, color: Theme.of(context).dividerColor),
+        VerticalDivider(
+          width: 1,
+          thickness: 1,
+          color: Theme.of(context).dividerColor,
+        ),
         Expanded(flex: 2, child: SingleChildScrollView(child: totals)),
       ],
     );
@@ -423,7 +431,9 @@ class _SearchSectionState extends State<_SearchSection> {
     if (_addingDrugId != null) return;
     setState(() => _addingDrugId = drug.id);
     try {
-      final batch = await context.read<StockBatchesCubit>().fefoFirstBatch(drug.id);
+      final batch = await context.read<StockBatchesCubit>().fefoFirstBatch(
+        drug.id,
+      );
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       if (batch == null) {
@@ -482,16 +492,24 @@ class _SearchSectionState extends State<_SearchSection> {
           children: [
             Row(
               children: [
-                Icon(LucideIcons.search, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                Icon(
+                  LucideIcons.search,
+                  size: DesignTokens.iconMd,
+                  color: AppColors.electricTeal,
+                ),
                 SizedBox(width: DesignTokens.space2),
                 Text(
                   l10n.searchOrBarcode,
-                  style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16),
+                  style: TextStyle(
+                    fontWeight: DesignTokens.weightBold,
+                    fontSize: 16,
+                  ),
                 ),
               ],
             ),
             SizedBox(height: DesignTokens.space3),
             TextField(
+              key: const ValueKey('pos-search'),
               controller: _searchController,
               focusNode: widget.focusNode,
               autofocus: true,
@@ -513,18 +531,21 @@ class _SearchSectionState extends State<_SearchSection> {
             ),
             BlocBuilder<DrugsCubit, DrugsState>(
               builder: (context, state) {
-                if (state.status == ListStatus.loading && _searchController.text.isNotEmpty) {
+                if (state.status == ListStatus.loading &&
+                    _searchController.text.isNotEmpty) {
                   return Padding(
                     padding: EdgeInsets.all(DesignTokens.cardPadding),
                     child: LoadingState(message: 'جاري البحث...'),
                   );
                 }
-                if (state.status == ListStatus.error && _searchController.text.isNotEmpty) {
+                if (state.status == ListStatus.error &&
+                    _searchController.text.isNotEmpty) {
                   return Padding(
                     padding: EdgeInsets.all(DesignTokens.cardPadding),
                     child: ErrorState.generic(
                       message: state.error ?? '',
-                      onRetry: () => _searchDrugs(_searchController.text.trim()),
+                      onRetry: () =>
+                          _searchDrugs(_searchController.text.trim()),
                     ),
                   );
                 }
@@ -575,7 +596,8 @@ class _DrugSearchResults extends StatelessWidget {
         shrinkWrap: true,
         padding: EdgeInsets.only(top: DesignTokens.space2),
         itemCount: drugs.length,
-        separatorBuilder: (_, __) => Divider(height: 1, color: Theme.of(context).dividerColor),
+        separatorBuilder: (_, __) =>
+            Divider(height: 1, color: Theme.of(context).dividerColor),
         itemBuilder: (_, i) {
           final drug = drugs[i];
           final adding = addingDrugId == drug.id;
@@ -630,18 +652,21 @@ class _DrugSearchResultTile extends StatelessWidget {
     } else if (isLowStock) {
       statusColor = AppColors.warningAmber;
       statusIcon = LucideIcons.alertTriangle;
-      statusLabel = '${l10n.statusLowStock} ($availableQty)';
+      statusLabel = l10n.statusLowStock(availableQty);
     } else {
       statusColor = AppColors.successGreen;
       statusIcon = LucideIcons.checkCircle2;
-      statusLabel = '${l10n.statusAvailable} ($availableQty)';
+      statusLabel = l10n.statusAvailable(availableQty);
     }
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: DesignTokens.space2, horizontal: DesignTokens.space1),
+        padding: EdgeInsets.symmetric(
+          vertical: DesignTokens.space2,
+          horizontal: DesignTokens.space1,
+        ),
         child: Row(
           children: [
             // Drug icon with category color
@@ -652,7 +677,11 @@ class _DrugSearchResultTile extends StatelessWidget {
                 color: AppColors.electricTeal.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               ),
-              child: Icon(LucideIcons.pill, size: DesignTokens.iconLg, color: AppColors.electricTeal),
+              child: Icon(
+                LucideIcons.pill,
+                size: DesignTokens.iconLg,
+                color: AppColors.electricTeal,
+              ),
             ),
             SizedBox(width: DesignTokens.space3),
             // Drug info
@@ -684,8 +713,12 @@ class _DrugSearchResultTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
-                          border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                          borderRadius: BorderRadius.circular(
+                            DesignTokens.chipRadius,
+                          ),
+                          border: Border.all(
+                            color: statusColor.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -719,14 +752,20 @@ class _DrugSearchResultTile extends StatelessWidget {
                     SizedBox(height: DesignTokens.space1),
                     Row(
                       children: [
-                        Icon(LucideIcons.barcode, size: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        Icon(
+                          LucideIcons.barcode,
+                          size: 11,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                         SizedBox(width: DesignTokens.space1),
                         Expanded(
                           child: Text(
                             drug.barcodes.join(' · '),
                             style: TextStyle(
                               fontSize: 11,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontFamily: DesignTokens.fontFamilyMono,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -753,7 +792,9 @@ class _DrugSearchResultTile extends StatelessWidget {
                           drug.company!,
                           style: TextStyle(
                             fontSize: 11,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                     ],
@@ -766,12 +807,23 @@ class _DrugSearchResultTile extends StatelessWidget {
               SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(AppColors.electricTeal)),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation(AppColors.electricTeal),
+                ),
               )
             else if (isOutOfStock)
-              Icon(LucideIcons.lock, size: DesignTokens.iconLg, color: Theme.of(context).colorScheme.onSurfaceVariant)
+              Icon(
+                LucideIcons.lock,
+                size: DesignTokens.iconLg,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              )
             else
-              Icon(LucideIcons.plusCircle, size: DesignTokens.iconXl, color: AppColors.electricTeal),
+              Icon(
+                LucideIcons.plusCircle,
+                size: DesignTokens.iconXl,
+                color: AppColors.electricTeal,
+              ),
           ],
         ),
       ),
@@ -801,24 +853,36 @@ class _CartSection extends StatelessWidget {
                 padding: EdgeInsets.all(DesignTokens.cardPadding),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.shoppingBag, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                    Icon(
+                      LucideIcons.shoppingBag,
+                      size: DesignTokens.iconMd,
+                      color: AppColors.electricTeal,
+                    ),
                     SizedBox(width: DesignTokens.space2),
                     Text(
                       l10n.cartTitle,
-                      style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: DesignTokens.weightBold,
+                        fontSize: 16,
+                      ),
                     ),
                     const Spacer(),
                     if (cart.items.isNotEmpty)
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: DesignTokens.space2,
+                          vertical: DesignTokens.space1,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.electricTeal.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
+                          borderRadius: BorderRadius.circular(
+                            DesignTokens.chipRadius,
+                          ),
                         ),
-                            child: Text(
-                            cart.items.length == 1
-                                ? l10n.cartItemCountOne(cart.items.length)
-                                : l10n.cartItemCountOther(cart.items.length),
+                        child: Text(
+                          cart.items.length == 1
+                              ? l10n.cartItemCountOne(cart.items.length)
+                              : l10n.cartItemCountOther(cart.items.length),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: DesignTokens.weightSemiBold,
@@ -831,29 +895,36 @@ class _CartSection extends StatelessWidget {
               ),
               if (cart.items.isEmpty)
                 Expanded(
-                  child: EmptyState(
-                    icon: LucideIcons.shoppingBag,
-                    title: 'السلة فارغة',
-                    message: 'ابحث عن المنتجات وأضفها للسلة لبدء البيع',
-                    iconSize: 48,
+                  child: SingleChildScrollView(
+                    child: EmptyState(
+                      icon: LucideIcons.shoppingBag,
+                      title: 'السلة فارغة',
+                      message: 'ابحث عن المنتجات وأضفها للسلة لبدء البيع',
+                      iconSize: 48,
+                    ),
                   ),
                 )
               else
                 Expanded(
                   child: ListView.builder(
-                    padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: DesignTokens.space2,
+                    ),
                     itemCount: cart.items.length,
                     itemBuilder: (_, i) => _AnimatedCartItem(
-                      key: ValueKey('${cart.items[i].drugId}-${cart.items[i].batchId}'),
+                      key: ValueKey(
+                        '${cart.items[i].drugId}-${cart.items[i].batchId}',
+                      ),
                       index: i,
                       item: cart.items[i],
                       isSelected: i == selectedIndex,
                       onSelect: () => onSelect(i),
-                      onQtyChanged: (qty) => context.read<CartCubit>().updateQuantity(
-                        cart.items[i].drugId,
-                        cart.items[i].batchId,
-                        qty,
-                      ),
+                      onQtyChanged: (qty) =>
+                          context.read<CartCubit>().updateQuantity(
+                            cart.items[i].drugId,
+                            cart.items[i].batchId,
+                            qty,
+                          ),
                       onRemove: () => context.read<CartCubit>().removeItem(
                         cart.items[i].drugId,
                         cart.items[i].batchId,
@@ -904,12 +975,14 @@ class _AnimatedCartItemState extends State<_AnimatedCartItem>
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 0.95,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
   }
 
@@ -1028,81 +1101,89 @@ class _CartItemTileState extends State<_CartItemTile> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
         child: Padding(
           padding: EdgeInsets.all(DesignTokens.space3),
-          child: Row(
-            children: [
-              // Selection indicator
-              if (widget.isSelected)
-                Icon(LucideIcons.checkCircle2, size: DesignTokens.iconMd, color: AppColors.electricTeal)
-              else
-                SizedBox(width: DesignTokens.iconMd),
-              SizedBox(width: DesignTokens.space2),
-              // Drug info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.item.drugNameAr,
-                      style: TextStyle(
-                        fontWeight: DesignTokens.weightBold,
-                        fontSize: 14,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final indicator = widget.isSelected
+                  ? Icon(
+                      LucideIcons.checkCircle2,
+                      size: DesignTokens.iconMd,
+                      color: AppColors.electricTeal,
+                    )
+                  : SizedBox(width: DesignTokens.iconMd);
+              final drugInfo = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.item.drugNameAr,
+                    style: TextStyle(
+                      fontWeight: DesignTokens.weightBold,
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: DesignTokens.space1),
+                  Wrap(
+                    spacing: DesignTokens.space3,
+                    runSpacing: DesignTokens.space1,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '${widget.item.qty} × ${formatCents(widget.item.unitPriceCents)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontFamily: DesignTokens.fontFamilyMono,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    SizedBox(height: DesignTokens.space1),
-                    Row(
-                      children: [
-                        Text(
-                          '${widget.item.qty} × ${formatCents(widget.item.unitPriceCents)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontFamily: DesignTokens.fontFamilyMono,
-                          ),
+                      Text(
+                        '= ${formatCents(widget.item.lineTotal)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: DesignTokens.weightSemiBold,
+                          color: AppColors.electricTeal,
+                          fontFamily: DesignTokens.fontFamilyMono,
                         ),
-                        SizedBox(width: DesignTokens.space3),
-                        Text(
-                          '= ${formatCents(widget.item.lineTotal)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: DesignTokens.weightSemiBold,
-                            color: AppColors.electricTeal,
-                            fontFamily: DesignTokens.fontFamilyMono,
+                      ),
+                      if (widget.item.batchExpiry.isNotEmpty)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: DesignTokens.space2,
+                            vertical: DesignTokens.space1,
                           ),
-                        ),
-                        if (widget.item.batchExpiry.isNotEmpty) ...[
-                          SizedBox(width: DesignTokens.space3),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
-                            decoration: BoxDecoration(
-                              color: AppColors.warningAmber.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
+                          decoration: BoxDecoration(
+                            color: AppColors.warningAmber.withValues(
+                              alpha: 0.1,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(LucideIcons.calendar, size: 10, color: AppColors.warningAmber),
-                                SizedBox(width: DesignTokens.space1),
-                                Text(
-                                  widget.item.batchExpiry,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: DesignTokens.weightMedium,
-                                    color: AppColors.warningAmber,
-                                  ),
+                            borderRadius: BorderRadius.circular(
+                              DesignTokens.chipRadius,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.calendar,
+                                size: 10,
+                                color: AppColors.warningAmber,
+                              ),
+                              SizedBox(width: DesignTokens.space1),
+                              Text(
+                                widget.item.batchExpiry,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: DesignTokens.weightMedium,
+                                  color: AppColors.warningAmber,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Quantity stepper
-              Container(
+                        ),
+                    ],
+                  ),
+                ],
+              );
+              final quantityStepper = Container(
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.darkSurface : AppColors.cloudWhite,
                   borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
@@ -1116,7 +1197,10 @@ class _CartItemTileState extends State<_CartItemTile> {
                       onPressed: _decrementQty,
                       tooltip: l10n.decrease,
                       padding: EdgeInsets.all(DesignTokens.space1),
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
                     ),
                     SizedBox(
                       width: 50,
@@ -1125,11 +1209,15 @@ class _CartItemTileState extends State<_CartItemTile> {
                         focusNode: _qtyFocusNode,
                         textAlign: TextAlign.center,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: DesignTokens.space1),
+                          contentPadding: EdgeInsets.symmetric(
+                            vertical: DesignTokens.space1,
+                          ),
                         ),
                         style: TextStyle(
                           fontWeight: DesignTokens.weightBold,
@@ -1138,7 +1226,9 @@ class _CartItemTileState extends State<_CartItemTile> {
                         ),
                         onChanged: (v) {
                           final qty = int.tryParse(v);
-                          if (qty != null && qty > 0) widget.onQtyChanged(qty);
+                          if (qty != null && qty > 0) {
+                            widget.onQtyChanged(qty);
+                          }
                         },
                         onSubmitted: (_) => _qtyFocusNode.unfocus(),
                       ),
@@ -1148,23 +1238,63 @@ class _CartItemTileState extends State<_CartItemTile> {
                       onPressed: _incrementQty,
                       tooltip: l10n.increase,
                       padding: EdgeInsets.all(DesignTokens.space1),
-                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              SizedBox(width: DesignTokens.space2),
-              // Remove button
-              IconButton(
-                icon: Icon(LucideIcons.trash2, size: DesignTokens.iconMd, color: AppColors.errorCoral),
+              );
+              final removeButton = IconButton(
+                icon: Icon(
+                  LucideIcons.trash2,
+                  size: DesignTokens.iconMd,
+                  color: AppColors.errorCoral,
+                ),
                 onPressed: widget.onRemove,
                 tooltip: l10n.delete,
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.errorCoral.withValues(alpha: 0.1),
                   foregroundColor: AppColors.errorCoral,
                 ),
-              ),
-            ],
+              );
+
+              if (constraints.maxWidth < 420) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        indicator,
+                        SizedBox(width: DesignTokens.space2),
+                        Expanded(child: drugInfo),
+                      ],
+                    ),
+                    SizedBox(height: DesignTokens.space2),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        quantityStepper,
+                        SizedBox(width: DesignTokens.space2),
+                        removeButton,
+                      ],
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  indicator,
+                  SizedBox(width: DesignTokens.space2),
+                  Expanded(child: drugInfo),
+                  quantityStepper,
+                  SizedBox(width: DesignTokens.space2),
+                  removeButton,
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -1256,15 +1386,25 @@ class _TotalsSection extends StatelessWidget {
               // Discount
               Text(
                 l10n.generalDiscount,
-                style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 14),
+                style: TextStyle(
+                  fontWeight: DesignTokens.weightBold,
+                  fontSize: 14,
+                ),
               ),
               SizedBox(height: DesignTokens.space2),
               TextField(
                 controller: discountController,
                 decoration: InputDecoration(
                   labelText: l10n.discountLabel,
-                  prefixIcon: Icon(LucideIcons.percent, size: DesignTokens.iconMd),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(DesignTokens.inputRadius)),
+                  prefixIcon: Icon(
+                    LucideIcons.percent,
+                    size: DesignTokens.iconMd,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(
+                      DesignTokens.inputRadius,
+                    ),
+                  ),
                 ),
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
                 onChanged: onSetGlobalDiscount,
@@ -1274,7 +1414,10 @@ class _TotalsSection extends StatelessWidget {
               // Payment Method
               Text(
                 l10n.paymentMethod,
-                style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 14),
+                style: TextStyle(
+                  fontWeight: DesignTokens.weightBold,
+                  fontSize: 14,
+                ),
               ),
               SizedBox(height: DesignTokens.space2),
               SegmentedButton<String>(
@@ -1287,7 +1430,10 @@ class _TotalsSection extends StatelessWidget {
                   ButtonSegment(
                     value: 'card',
                     label: Text(l10n.cardPayment),
-                    icon: Icon(LucideIcons.creditCard, size: DesignTokens.iconSm),
+                    icon: Icon(
+                      LucideIcons.creditCard,
+                      size: DesignTokens.iconSm,
+                    ),
                   ),
                   ButtonSegment(
                     value: 'mixed',
@@ -1300,7 +1446,10 @@ class _TotalsSection extends StatelessWidget {
                     context.read<CartCubit>().setPaymentMethod(s.first),
                 style: ButtonStyle(
                   padding: WidgetStateProperty.all(
-                    EdgeInsets.symmetric(horizontal: DesignTokens.space3, vertical: DesignTokens.space2),
+                    EdgeInsets.symmetric(
+                      horizontal: DesignTokens.space3,
+                      vertical: DesignTokens.space2,
+                    ),
                   ),
                 ),
               ),
@@ -1321,15 +1470,23 @@ class _TotalsSection extends StatelessWidget {
                               labelText: cart.paymentMethod == 'mixed'
                                   ? 'المبلغ النقدي (والباقي بطاقة)'
                                   : l10n.amountPaidLabel,
-                              prefixIcon: Icon(LucideIcons.dollarSign, size: DesignTokens.iconMd),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+                              prefixIcon: Icon(
+                                LucideIcons.dollarSign,
+                                size: DesignTokens.iconMd,
                               ),
-                              errorText: cart.paymentMethod == 'mixed' && !isMixedValid
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  DesignTokens.inputRadius,
+                                ),
+                              ),
+                              errorText:
+                                  cart.paymentMethod == 'mixed' && !isMixedValid
                                   ? 'يجب أن يكون المبلغ النقدي أكبر من صفر وأقل من الإجمالي'
                                   : null,
                             ),
-                            keyboardType: TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             onChanged: onSetAmountPaid,
                           ),
                           SizedBox(height: DesignTokens.space2),
@@ -1343,7 +1500,9 @@ class _TotalsSection extends StatelessWidget {
                             _MoneyRow(
                               l10n.changeLabel,
                               formatCents(cart.change),
-                              color: cart.change < 0 ? AppColors.errorCoral : AppColors.successGreen,
+                              color: cart.change < 0
+                                  ? AppColors.errorCoral
+                                  : AppColors.successGreen,
                             ),
                         ],
                       )
@@ -1363,7 +1522,10 @@ class _TotalsSection extends StatelessWidget {
                 label: Text(l10n.payAndPrint),
                 style: FilledButton.styleFrom(
                   padding: EdgeInsets.symmetric(vertical: DesignTokens.space3),
-                  textStyle: TextStyle(fontSize: 16, fontWeight: DesignTokens.weightSemiBold),
+                  textStyle: TextStyle(
+                    fontSize: 16,
+                    fontWeight: DesignTokens.weightSemiBold,
+                  ),
                 ),
               ),
               SizedBox(height: DesignTokens.space2),
@@ -1391,7 +1553,13 @@ class _MoneyRow extends StatelessWidget {
   final bool isTotal;
   final Color? color;
 
-  const _MoneyRow(this.label, this.value, {super.key, this.isTotal = false, this.color});
+  const _MoneyRow(
+    this.label,
+    this.value, {
+    super.key,
+    this.isTotal = false,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1403,7 +1571,9 @@ class _MoneyRow extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontWeight: isTotal ? DesignTokens.weightBold : DesignTokens.weightMedium,
+              fontWeight: isTotal
+                  ? DesignTokens.weightBold
+                  : DesignTokens.weightMedium,
               fontSize: isTotal ? 16 : 14,
             ),
           ),
@@ -1442,26 +1612,35 @@ class _ShiftBanner extends StatelessWidget {
         if (!isShiftOpen) {
           return Container(
             width: double.infinity,
-            margin: EdgeInsets.symmetric(horizontal: DesignTokens.screenPadding, vertical: DesignTokens.space2),
+            margin: EdgeInsets.symmetric(
+              horizontal: DesignTokens.screenPadding,
+              vertical: DesignTokens.space2,
+            ),
             padding: EdgeInsets.all(DesignTokens.space3),
             decoration: BoxDecoration(
               color: AppColors.errorCoral.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-              border: Border.all(color: AppColors.errorCoral.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.errorCoral.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.lock, size: DesignTokens.iconMd, color: AppColors.errorCoral),
+                Icon(
+                  LucideIcons.lock,
+                  size: DesignTokens.iconMd,
+                  color: AppColors.errorCoral,
+                ),
                 SizedBox(width: DesignTokens.space2),
-                  Expanded(
-                    child: Text(
-                      l10n.noOpenShiftMessage,
-                      style: TextStyle(
-                        color: AppColors.errorCoral,
-                        fontWeight: DesignTokens.weightSemiBold,
-                      ),
+                Expanded(
+                  child: Text(
+                    l10n.noOpenShiftMessage,
+                    style: TextStyle(
+                      color: AppColors.errorCoral,
+                      fontWeight: DesignTokens.weightSemiBold,
                     ),
                   ),
+                ),
                 if (onOpenCashbox != null)
                   TextButton(
                     onPressed: onOpenCashbox,
@@ -1474,12 +1653,17 @@ class _ShiftBanner extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          margin: EdgeInsets.symmetric(horizontal: DesignTokens.screenPadding, vertical: DesignTokens.space2),
+          margin: EdgeInsets.symmetric(
+            horizontal: DesignTokens.screenPadding,
+            vertical: DesignTokens.space2,
+          ),
           padding: EdgeInsets.all(DesignTokens.space3),
           decoration: BoxDecoration(
             color: AppColors.successGreen.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-            border: Border.all(color: AppColors.successGreen.withValues(alpha: 0.3)),
+            border: Border.all(
+              color: AppColors.successGreen.withValues(alpha: 0.3),
+            ),
           ),
           child: Row(
             children: [

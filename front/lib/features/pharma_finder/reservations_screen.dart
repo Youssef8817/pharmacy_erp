@@ -53,6 +53,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               children: [
                 Expanded(
                   child: TextField(
+                    key: const ValueKey('reservation-id'),
                     controller: _idController,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.search,

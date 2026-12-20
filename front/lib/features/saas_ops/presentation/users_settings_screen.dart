@@ -141,12 +141,24 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildFormField(name, 'الاسم', required: true, icon: LucideIcons.user),
-                  _buildFormField(email, 'البريد الإلكتروني', required: true, icon: LucideIcons.mail),
+                  _buildFormField(
+                    name,
+                    'الاسم',
+                    required: true,
+                    icon: LucideIcons.user,
+                  ),
+                  _buildFormField(
+                    email,
+                    'البريد الإلكتروني',
+                    required: true,
+                    icon: LucideIcons.mail,
+                  ),
                   _buildFormField(phone, 'الهاتف', icon: LucideIcons.phone),
                   _buildFormField(
                     password,
-                    existing == null ? 'كلمة المرور المؤقتة' : 'كلمة مرور جديدة (اختياري)',
+                    existing == null
+                        ? 'كلمة المرور المؤقتة'
+                        : 'كلمة مرور جديدة (اختياري)',
                     required: existing == null,
                     obscureText: true,
                     icon: LucideIcons.lock,
@@ -155,7 +167,12 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     label: 'الدور',
                     value: role,
                     items: _roleLabels.entries
-                        .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) => setState(() => role = v ?? role),
                     icon: LucideIcons.badge,
@@ -165,7 +182,12 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     label: 'الصيدلية',
                     value: pharmacyId,
                     items: pharmacies
-                        .map((p) => DropdownMenuItem(value: p.id, child: Text(p.name)))
+                        .map(
+                          (p) => DropdownMenuItem(
+                            value: p.id,
+                            child: Text(p.name),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) => setState(() => pharmacyId = v),
                     icon: LucideIcons.store,
@@ -173,11 +195,18 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                   SizedBox(height: DesignTokens.space4),
                   Row(
                     children: [
-                      Icon(LucideIcons.shield, size: DesignTokens.iconSm, color: AppColors.electricTeal),
+                      Icon(
+                        LucideIcons.shield,
+                        size: DesignTokens.iconSm,
+                        color: AppColors.electricTeal,
+                      ),
                       SizedBox(width: DesignTokens.space2),
                       Text(
                         'صلاحيات مخصصة (تُلغى الافتراضية عند الحفظ)',
-                        style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 14),
+                        style: TextStyle(
+                          fontWeight: DesignTokens.weightBold,
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
@@ -186,7 +215,10 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     (key) => SwitchListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text(_permissionLabels[key]!, style: TextStyle(fontSize: 13)),
+                      title: Text(
+                        _permissionLabels[key]!,
+                        style: TextStyle(fontSize: 13),
+                      ),
                       value: perms[key] ?? false,
                       onChanged: (v) => setState(() => perms[key] = v),
                       activeThumbColor: AppColors.electricTeal,
@@ -207,7 +239,8 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                   'name': name.text.trim(),
                   'email': email.text.trim(),
                   if (phone.text.trim().isNotEmpty) 'phone': phone.text.trim(),
-                  if (password.text.trim().isNotEmpty) 'password': password.text.trim(),
+                  if (password.text.trim().isNotEmpty)
+                    'password': password.text.trim(),
                   'role': role,
                   'pharmacy_id': pharmacyId,
                   'permissions': perms,
@@ -217,7 +250,10 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                   if (existing == null) {
                     await cubit.createUser(data);
                   } else {
-                    await cubit.updateUser(int.parse('${existing['id']}'), data);
+                    await cubit.updateUser(
+                      int.parse('${existing['id']}'),
+                      data,
+                    );
                   }
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
@@ -264,8 +300,12 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
         keyboardType: keyboardType,
         decoration: InputDecoration(
           labelText: required ? '$label *' : label,
-          prefixIcon: icon != null ? Icon(icon, size: DesignTokens.iconMd) : null,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(DesignTokens.inputRadius)),
+          prefixIcon: icon != null
+              ? Icon(icon, size: DesignTokens.iconMd)
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+          ),
           isDense: true,
         ),
       ),
@@ -285,8 +325,12 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
         initialValue: value,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: icon != null ? Icon(icon, size: DesignTokens.iconMd) : null,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(DesignTokens.inputRadius)),
+          prefixIcon: icon != null
+              ? Icon(icon, size: DesignTokens.iconMd)
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(DesignTokens.inputRadius),
+          ),
           isDense: true,
         ),
         items: items,
@@ -305,9 +349,18 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           tabs: [
-            Tab(icon: Icon(LucideIcons.users, size: DesignTokens.iconSm), text: 'المستخدمون'),
-            Tab(icon: Icon(LucideIcons.settings, size: DesignTokens.iconSm), text: 'الإعدادات'),
-            Tab(icon: Icon(LucideIcons.shield, size: DesignTokens.iconSm), text: 'مصفوفة الصلاحيات'),
+            Tab(
+              icon: Icon(LucideIcons.users, size: DesignTokens.iconSm),
+              text: 'المستخدمون',
+            ),
+            Tab(
+              icon: Icon(LucideIcons.settings, size: DesignTokens.iconSm),
+              text: 'الإعدادات',
+            ),
+            Tab(
+              icon: Icon(LucideIcons.shield, size: DesignTokens.iconSm),
+              text: 'مصفوفة الصلاحيات',
+            ),
           ],
         ),
       ),
@@ -331,7 +384,9 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
       buildWhen: (p, c) => p.section('users') != c.section('users'),
       builder: (context, state) {
         final raw = state.section('users');
-        final list = raw is List ? raw.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[];
+        final list = raw is List
+            ? raw.cast<Map<String, dynamic>>()
+            : <Map<String, dynamic>>[];
 
         if (state.isLoading('users') && list.isEmpty) {
           return LoadingState(message: 'جاري تحميل المستخدمين...');
@@ -374,13 +429,22 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                         try {
                           final cubit = context.read<SaasOpsCubit>();
                           if (suspended) {
-                            await cubit.updateUser(int.parse('${u['id']}'), {'status': 'active'});
+                            await cubit.updateUser(int.parse('${u['id']}'), {
+                              'status': 'active',
+                            });
                           } else {
                             await cubit.suspendUser(int.parse('${u['id']}'));
                           }
-                          if (context.mounted) snack(context, suspended ? 'تم تفعيل المستخدم' : 'تم إيقاف المستخدم');
+                          if (context.mounted)
+                            snack(
+                              context,
+                              suspended
+                                  ? 'تم تفعيل المستخدم'
+                                  : 'تم إيقاف المستخدم',
+                            );
                         } catch (e) {
-                          if (context.mounted) snack(context, userMessageOf(e), isError: true);
+                          if (context.mounted)
+                            snack(context, userMessageOf(e), isError: true);
                         }
                       },
               );
@@ -401,11 +465,21 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
         final settings = asMap(data['settings']);
         final pharmacy = asMap(data['pharmacy']);
         final logsRaw = state.section('activityLogs');
-        final logs = logsRaw is List ? logsRaw.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[];
-        final currency = TextEditingController(text: '${pharmacy['currency'] ?? 'EGP'}');
-        final timezone = TextEditingController(text: '${pharmacy['timezone'] ?? 'Africa/Cairo'}');
-        final maxDiscount = TextEditingController(text: '${settings['max_discount_percent'] ?? 100}');
-        final footer = TextEditingController(text: '${settings['invoice_footer'] ?? ''}');
+        final logs = logsRaw is List
+            ? logsRaw.cast<Map<String, dynamic>>()
+            : <Map<String, dynamic>>[];
+        final currency = TextEditingController(
+          text: '${pharmacy['currency'] ?? 'EGP'}',
+        );
+        final timezone = TextEditingController(
+          text: '${pharmacy['timezone'] ?? 'Africa/Cairo'}',
+        );
+        final maxDiscount = TextEditingController(
+          text: '${settings['max_discount_percent'] ?? 100}',
+        );
+        final footer = TextEditingController(
+          text: '${settings['invoice_footer'] ?? ''}',
+        );
         bool requireShift = settings['require_shift_for_pos'] == true;
 
         return RefreshIndicator(
@@ -421,44 +495,88 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(LucideIcons.settings, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                          Icon(
+                            LucideIcons.settings,
+                            size: DesignTokens.iconMd,
+                            color: AppColors.electricTeal,
+                          ),
                           SizedBox(width: DesignTokens.space2),
                           Text(
                             'إعدادات عامة — ${pharmacy['name'] ?? ''}',
-                            style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16),
+                            style: TextStyle(
+                              fontWeight: DesignTokens.weightBold,
+                              fontSize: 16,
+                            ),
                           ),
                         ],
                       ),
                       SizedBox(height: DesignTokens.space4),
-                      _buildFormField(currency, 'العملة', icon: LucideIcons.dollarSign),
-                      _buildFormField(timezone, 'المنطقة الزمنية', icon: LucideIcons.globe),
+                      _buildFormField(
+                        currency,
+                        'العملة',
+                        icon: LucideIcons.dollarSign,
+                      ),
+                      _buildFormField(
+                        timezone,
+                        'المنطقة الزمنية',
+                        icon: LucideIcons.globe,
+                      ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('إلزام فتح وردية قبل البيع (لغير الكاشير أيضاً)', style: TextStyle(fontSize: 13)),
-                        subtitle: Text('الكاشير مُلزم دائماً بالوردية للبيع النقدي', style: TextStyle(fontSize: 11)),
+                        title: Text(
+                          'إلزام فتح وردية قبل البيع (لغير الكاشير أيضاً)',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        subtitle: Text(
+                          'الكاشير مُلزم دائماً بالوردية للبيع النقدي',
+                          style: TextStyle(fontSize: 11),
+                        ),
                         value: requireShift,
-                        onChanged: _canManageSettings ? (v) => setState(() => requireShift = v) : null,
+                        onChanged: _canManageSettings
+                            ? (v) => setState(() => requireShift = v)
+                            : null,
                         activeThumbColor: AppColors.electricTeal,
                       ),
-                      _buildFormField(maxDiscount, 'الحد الأقصى للخصم (%)', icon: LucideIcons.percent, keyboardType: TextInputType.number),
-                      _buildFormField(footer, 'ذيل الفاتورة', icon: LucideIcons.fileText),
+                      _buildFormField(
+                        maxDiscount,
+                        'الحد الأقصى للخصم (%)',
+                        icon: LucideIcons.percent,
+                        keyboardType: TextInputType.number,
+                      ),
+                      _buildFormField(
+                        footer,
+                        'ذيل الفاتورة',
+                        icon: LucideIcons.fileText,
+                      ),
                       SizedBox(height: DesignTokens.space3),
                       FilledButton.icon(
                         onPressed: _canManageSettings
                             ? () async {
                                 try {
-                                  await context.read<SaasOpsCubit>().updateSettings({
-                                    'currency': currency.text.trim(),
-                                    'timezone': timezone.text.trim(),
-                                    'settings': {
-                                      'require_shift_for_pos': requireShift,
-                                      'max_discount_percent': double.tryParse(maxDiscount.text) ?? 100,
-                                      'invoice_footer': footer.text.trim(),
-                                    },
-                                  });
-                                  if (context.mounted) snack(context, 'تم حفظ الإعدادات');
+                                  await context
+                                      .read<SaasOpsCubit>()
+                                      .updateSettings({
+                                        'currency': currency.text.trim(),
+                                        'timezone': timezone.text.trim(),
+                                        'settings': {
+                                          'require_shift_for_pos': requireShift,
+                                          'max_discount_percent':
+                                              double.tryParse(
+                                                maxDiscount.text,
+                                              ) ??
+                                              100,
+                                          'invoice_footer': footer.text.trim(),
+                                        },
+                                      });
+                                  if (context.mounted)
+                                    snack(context, 'تم حفظ الإعدادات');
                                 } catch (e) {
-                                  if (context.mounted) snack(context, userMessageOf(e), isError: true);
+                                  if (context.mounted)
+                                    snack(
+                                      context,
+                                      userMessageOf(e),
+                                      isError: true,
+                                    );
                                 }
                               }
                             : null,
@@ -481,15 +599,34 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(LucideIcons.creditCard, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                          Icon(
+                            LucideIcons.creditCard,
+                            size: DesignTokens.iconMd,
+                            color: AppColors.electricTeal,
+                          ),
                           SizedBox(width: DesignTokens.space2),
-                          Text('الباقة والاشتراك', style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16)),
+                          Text(
+                            'الباقة والاشتراك',
+                            style: TextStyle(
+                              fontWeight: DesignTokens.weightBold,
+                              fontSize: 16,
+                            ),
+                          ),
                         ],
                       ),
                       SizedBox(height: DesignTokens.space3),
-                      _InfoRow('الباقة', asMap(data['subscription'])['plan'] ?? '—'),
-                      _InfoRow('الحالة', asMap(data['subscription'])['status'] ?? '—'),
-                      _InfoRow('تاريخ التجديد', asMap(data['subscription'])['renewal_date'] ?? '—'),
+                      _InfoRow(
+                        'الباقة',
+                        asMap(data['subscription'])['plan'] ?? '—',
+                      ),
+                      _InfoRow(
+                        'الحالة',
+                        asMap(data['subscription'])['status'] ?? '—',
+                      ),
+                      _InfoRow(
+                        'تاريخ التجديد',
+                        asMap(data['subscription'])['renewal_date'] ?? '—',
+                      ),
                     ],
                   ),
                 ),
@@ -503,9 +640,19 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(LucideIcons.mapPin, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                          Icon(
+                            LucideIcons.mapPin,
+                            size: DesignTokens.iconMd,
+                            color: AppColors.electricTeal,
+                          ),
                           SizedBox(width: DesignTokens.space2),
-                          Text('تكامل Medicine Finder', style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16)),
+                          Text(
+                            'تكامل Medicine Finder',
+                            style: TextStyle(
+                              fontWeight: DesignTokens.weightBold,
+                              fontSize: 16,
+                            ),
+                          ),
                         ],
                       ),
                       SizedBox(height: DesignTokens.space3),
@@ -515,12 +662,18 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                         children: [
                           OutlinedButton.icon(
                             onPressed: () => context.go('/reservations'),
-                            icon: Icon(LucideIcons.bookmark, size: DesignTokens.iconSm),
+                            icon: Icon(
+                              LucideIcons.bookmark,
+                              size: DesignTokens.iconSm,
+                            ),
                             label: Text('الحجوزات'),
                           ),
                           OutlinedButton.icon(
                             onPressed: () => context.go('/search-insights'),
-                            icon: Icon(LucideIcons.barChart, size: DesignTokens.iconSm),
+                            icon: Icon(
+                              LucideIcons.barChart,
+                              size: DesignTokens.iconSm,
+                            ),
                             label: Text('رؤى البحث'),
                           ),
                         ],
@@ -538,12 +691,30 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                     children: [
                       Row(
                         children: [
-                          Icon(LucideIcons.history, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                          Icon(
+                            LucideIcons.history,
+                            size: DesignTokens.iconMd,
+                            color: AppColors.electricTeal,
+                          ),
                           SizedBox(width: DesignTokens.space2),
-                          Text('سجل نشاط المستخدمين', style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16)),
+                          Text(
+                            'سجل نشاط المستخدمين',
+                            style: TextStyle(
+                              fontWeight: DesignTokens.weightBold,
+                              fontSize: 16,
+                            ),
+                          ),
                           Spacer(),
                           if (logs.isNotEmpty)
-                            Text('${logs.length} نشاط', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                            Text(
+                              '${logs.length} نشاط',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
                         ],
                       ),
                       SizedBox(height: DesignTokens.space3),
@@ -561,15 +732,33 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                                   dense: true,
                                   contentPadding: EdgeInsets.zero,
                                   leading: Container(
-                                    padding: EdgeInsets.all(DesignTokens.space2),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.electricTeal.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                                    padding: EdgeInsets.all(
+                                      DesignTokens.space2,
                                     ),
-                                    child: Icon(LucideIcons.activity, size: DesignTokens.iconSm, color: AppColors.electricTeal),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.electricTeal.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        DesignTokens.radiusSm,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      LucideIcons.activity,
+                                      size: DesignTokens.iconSm,
+                                      color: AppColors.electricTeal,
+                                    ),
                                   ),
-                                  title: Text(l['action'] ?? '', style: TextStyle(fontWeight: DesignTokens.weightMedium)),
-                                  subtitle: Text('${user['name'] ?? ''} · ${l['created_at'] ?? ''}', style: TextStyle(fontSize: 11)),
+                                  title: Text(
+                                    l['action'] ?? '',
+                                    style: TextStyle(
+                                      fontWeight: DesignTokens.weightMedium,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '${user['name'] ?? ''} · ${l['created_at'] ?? ''}',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
                                 );
                               }).toList(),
                             ),
@@ -602,43 +791,87 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                   children: [
                     Row(
                       children: [
-                        Icon(LucideIcons.shield, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                        Icon(
+                          LucideIcons.shield,
+                          size: DesignTokens.iconMd,
+                          color: AppColors.electricTeal,
+                        ),
                         SizedBox(width: DesignTokens.space2),
-                        Text('مصفوفة الصلاحيات حسب الدور', style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16)),
+                        Text(
+                          'مصفوفة الصلاحيات حسب الدور',
+                          style: TextStyle(
+                            fontWeight: DesignTokens.weightBold,
+                            fontSize: 16,
+                          ),
+                        ),
                       ],
                     ),
                     SizedBox(height: DesignTokens.space3),
                     Text(
                       'الصلاحية الفعلية = افتراضي الدور + تجاوزات المستخدم. المالك يملك جميع الصلاحيات دائماً.',
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     SizedBox(height: DesignTokens.space4),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
-                        headingRowColor: WidgetStateProperty.all(AppColors.electricTeal.withValues(alpha: 0.1)),
+                        headingRowColor: WidgetStateProperty.all(
+                          AppColors.electricTeal.withValues(alpha: 0.1),
+                        ),
                         columns: [
-                          DataColumn(label: Text('الصلاحية', style: TextStyle(fontWeight: DesignTokens.weightBold))),
-                          ...roles.map((r) => DataColumn(
-                            label: Text(_roleLabels[r]!, style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 12)),
-                          )),
+                          DataColumn(
+                            label: Text(
+                              'الصلاحية',
+                              style: TextStyle(
+                                fontWeight: DesignTokens.weightBold,
+                              ),
+                            ),
+                          ),
+                          ...roles.map(
+                            (r) => DataColumn(
+                              label: Text(
+                                _roleLabels[r]!,
+                                style: TextStyle(
+                                  fontWeight: DesignTokens.weightBold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                         rows: _permissionKeys.map((key) {
-                          return DataRow(cells: [
-                            DataCell(Text(_permissionLabels[key]!, style: TextStyle(fontSize: 12))),
-                            ...roles.map((role) {
-                              final enabled = _defaultPermissionForRole(key, role);
-                              return DataCell(
-                                Center(
-                                  child: Icon(
-                                    enabled ? LucideIcons.checkCircle2 : LucideIcons.xCircle,
-                                    size: 20,
-                                    color: enabled ? AppColors.successGreen : AppColors.errorCoral,
-                                  ),
+                          return DataRow(
+                            cells: [
+                              DataCell(
+                                Text(
+                                  _permissionLabels[key]!,
+                                  style: TextStyle(fontSize: 12),
                                 ),
-                              );
-                            }),
-                          ]);
+                              ),
+                              ...roles.map((role) {
+                                final enabled = _defaultPermissionForRole(
+                                  key,
+                                  role,
+                                );
+                                return DataCell(
+                                  Center(
+                                    child: Icon(
+                                      enabled
+                                          ? LucideIcons.checkCircle2
+                                          : LucideIcons.xCircle,
+                                      size: 20,
+                                      color: enabled
+                                          ? AppColors.successGreen
+                                          : AppColors.errorCoral,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          );
                         }).toList(),
                       ),
                     ),
@@ -655,19 +888,43 @@ class _UsersSettingsScreenState extends State<UsersSettingsScreen>
                   children: [
                     Row(
                       children: [
-                        Icon(LucideIcons.info, size: DesignTokens.iconMd, color: AppColors.electricTeal),
+                        Icon(
+                          LucideIcons.info,
+                          size: DesignTokens.iconMd,
+                          color: AppColors.electricTeal,
+                        ),
                         SizedBox(width: DesignTokens.space2),
-                        Text('ملاحظات هامة', style: TextStyle(fontWeight: DesignTokens.weightBold, fontSize: 16)),
+                        Text(
+                          'ملاحظات هامة',
+                          style: TextStyle(
+                            fontWeight: DesignTokens.weightBold,
+                            fontSize: 16,
+                          ),
+                        ),
                       ],
                     ),
                     SizedBox(height: DesignTokens.space3),
-                    _NoteItem('الصلاحية ثنائية (مفعلة/معطلة) لكل قسم من 14 قسماً'),
-                    _NoteItem('الفعلي = افتراضي الدور ثم تجاوزات المستخدم الصريحة'),
-                    _NoteItem('الكاشير افتراضياً: لوحة التحكم، نقطة البيع، المخزون، الخزينة فقط'),
-                    _NoteItem('الصيدلي افتراضياً: جميع ما عدا إدارة الصيدليات، المستخدمين، الإعدادات'),
-                    _NoteItem('المالك يملك جميع الصلاحيات ولا يمكن تعديل صلاحياته'),
-                    _NoteItem('التعطيل يمنع الجلسات الجديدة ويلغي الحالية فوراً'),
-                    _NoteItem('لا يمكن للمستخدم تعديل صلاحياته الذاتية نحو الأعلى'),
+                    _NoteItem(
+                      'الصلاحية ثنائية (مفعلة/معطلة) لكل قسم من 14 قسماً',
+                    ),
+                    _NoteItem(
+                      'الفعلي = افتراضي الدور ثم تجاوزات المستخدم الصريحة',
+                    ),
+                    _NoteItem(
+                      'الكاشير افتراضياً: لوحة التحكم، نقطة البيع، المخزون، الخزينة فقط',
+                    ),
+                    _NoteItem(
+                      'الصيدلي افتراضياً: جميع ما عدا إدارة الصيدليات، المستخدمين، الإعدادات',
+                    ),
+                    _NoteItem(
+                      'المالك يملك جميع الصلاحيات ولا يمكن تعديل صلاحياته',
+                    ),
+                    _NoteItem(
+                      'التعطيل يمنع الجلسات الجديدة ويلغي الحالية فوراً',
+                    ),
+                    _NoteItem(
+                      'لا يمكن للمستخدم تعديل صلاحياته الذاتية نحو الأعلى',
+                    ),
                   ],
                 ),
               ),
@@ -718,12 +975,14 @@ class _AnimatedUserTileState extends State<_AnimatedUserTile>
       duration: Duration(milliseconds: 300),
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 0.95,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
   }
 
@@ -741,69 +1000,139 @@ class _AnimatedUserTileState extends State<_AnimatedUserTile>
         opacity: _fadeAnimation,
         child: Card(
           margin: EdgeInsets.only(bottom: DesignTokens.space3),
-          child: ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: DesignTokens.cardPadding, vertical: DesignTokens.space2),
-            leading: CircleAvatar(
-              backgroundColor: AppColors.electricTeal.withValues(alpha: 0.1),
-              child: Text(
-                '${widget.user['name'] ?? 'م'}'.toString().characters.first,
-                style: TextStyle(
-                  fontWeight: DesignTokens.weightBold,
-                  color: AppColors.electricTeal,
-                ),
-              ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: DesignTokens.cardPadding,
+              vertical: DesignTokens.space3,
             ),
-            title: Text(
-              '${widget.user['name'] ?? ''}',
-              style: TextStyle(fontWeight: DesignTokens.weightSemiBold),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(height: DesignTokens.space1),
-                Text(
-                  '${widget.user['email'] ?? ''}',
-                  style: TextStyle(fontSize: 12),
-                ),
-                SizedBox(height: DesignTokens.space1),
-                Wrap(
-                  spacing: DesignTokens.space2,
-                  runSpacing: DesignTokens.space1,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final leading = CircleAvatar(
+                  backgroundColor: AppColors.electricTeal.withValues(
+                    alpha: 0.1,
+                  ),
+                  child: Text(
+                    '${widget.user['name'] ?? 'م'}'.toString().characters.first,
+                    style: TextStyle(
+                      fontWeight: DesignTokens.weightBold,
+                      color: AppColors.electricTeal,
+                    ),
+                  ),
+                );
+                final details = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _RoleChip(role: widget.user['role'] ?? ''),
-                    _PharmacyChip(name: widget.pharmacy['name'] ?? ''),
-                    if (widget.suspended)
-                      _StatusChip(label: 'موقوف', color: AppColors.warningAmber, icon: LucideIcons.lock)
-                    else
-                      _StatusChip(label: 'نشط', color: AppColors.successGreen, icon: LucideIcons.checkCircle2),
-                    if (widget.lastLogin != null)
-                      _StatusChip(label: 'آخر دخول: ${widget.lastLogin}', color: Theme.of(context).colorScheme.onSurfaceVariant, icon: LucideIcons.clock),
+                    Text(
+                      '${widget.user['name'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: DesignTokens.weightSemiBold),
+                    ),
+                    SizedBox(height: DesignTokens.space1),
+                    Text(
+                      '${widget.user['email'] ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    SizedBox(height: DesignTokens.space1),
+                    Wrap(
+                      spacing: DesignTokens.space2,
+                      runSpacing: DesignTokens.space1,
+                      children: [
+                        _RoleChip(role: widget.user['role'] ?? ''),
+                        _PharmacyChip(name: widget.pharmacy['name'] ?? ''),
+                        if (widget.suspended)
+                          _StatusChip(
+                            label: 'موقوف',
+                            color: AppColors.warningAmber,
+                            icon: LucideIcons.lock,
+                          )
+                        else
+                          _StatusChip(
+                            label: 'نشط',
+                            color: AppColors.successGreen,
+                            icon: LucideIcons.checkCircle2,
+                          ),
+                        if (widget.lastLogin != null)
+                          _StatusChip(
+                            label: 'آخر دخول: ${widget.lastLogin}',
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            icon: LucideIcons.clock,
+                          ),
+                      ],
+                    ),
                   ],
-                ),
-              ],
-            ),
-            trailing: widget.canManageUsers
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
+                );
+                final actions = widget.canManageUsers
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: Icon(
+                              LucideIcons.edit2,
+                              size: DesignTokens.iconMd,
+                            ),
+                            onPressed: widget.onEdit,
+                            tooltip: 'تعديل',
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              widget.suspended
+                                  ? LucideIcons.lockOpen
+                                  : LucideIcons.lock,
+                              size: DesignTokens.iconMd,
+                              color: widget.suspended
+                                  ? AppColors.successGreen
+                                  : AppColors.errorCoral,
+                            ),
+                            onPressed: widget.onToggleStatus,
+                            tooltip: widget.suspended ? 'تفعيل' : 'إيقاف',
+                          ),
+                        ],
+                      )
+                    : null;
+
+                if (constraints.maxWidth < 420) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      IconButton(
-                        icon: Icon(LucideIcons.edit2, size: DesignTokens.iconMd),
-                        onPressed: widget.onEdit,
-                        tooltip: 'تعديل',
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          leading,
+                          SizedBox(width: DesignTokens.space3),
+                          Expanded(child: details),
+                        ],
                       ),
-                      IconButton(
-                        icon: Icon(
-                          widget.suspended ? LucideIcons.lockOpen : LucideIcons.lock,
-                          size: DesignTokens.iconMd,
-                          color: widget.suspended ? AppColors.successGreen : AppColors.errorCoral,
+                      if (actions != null) ...[
+                        SizedBox(height: DesignTokens.space2),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [actions],
                         ),
-                        onPressed: widget.onToggleStatus,
-                        tooltip: widget.suspended ? 'تفعيل' : 'إيقاف',
-                      ),
+                      ],
                     ],
-                  )
-                : null,
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    leading,
+                    SizedBox(width: DesignTokens.space3),
+                    Expanded(child: details),
+                    if (actions != null) ...[
+                      SizedBox(width: DesignTokens.space2),
+                      actions,
+                    ],
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -819,11 +1148,18 @@ class _RoleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = {'owner': 'مالك', 'pharmacist': 'صيدلي', 'cashier': 'كاشير'};
-    final colors = {'owner': AppColors.electricTeal, 'pharmacist': AppColors.skyBlue, 'cashier': AppColors.warningAmber};
+    final colors = {
+      'owner': AppColors.electricTeal,
+      'pharmacist': AppColors.skyBlue,
+      'cashier': AppColors.warningAmber,
+    };
     final color = colors[role] ?? AppColors.textMuted;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.space2,
+        vertical: DesignTokens.space1,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
@@ -849,7 +1185,10 @@ class _PharmacyChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.space2,
+        vertical: DesignTokens.space1,
+      ),
       decoration: BoxDecoration(
         color: AppColors.textMuted.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
@@ -872,12 +1211,19 @@ class _StatusChip extends StatelessWidget {
   final Color color;
   final IconData icon;
 
-  const _StatusChip({required this.label, required this.color, required this.icon});
+  const _StatusChip({
+    required this.label,
+    required this.color,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.space2,
+        vertical: DesignTokens.space1,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
@@ -890,6 +1236,8 @@ class _StatusChip extends StatelessWidget {
           SizedBox(width: DesignTokens.space1),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 10,
               fontWeight: DesignTokens.weightSemiBold,
@@ -955,7 +1303,10 @@ class _NoteItem extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],

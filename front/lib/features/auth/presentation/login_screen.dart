@@ -195,6 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                               // Email Field
                               TextFormField(
+                                key: const ValueKey('login-email'),
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
@@ -219,6 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                               // Password Field
                               TextFormField(
+                                key: const ValueKey('login-password'),
                                 controller: _passwordController,
                                 focusNode: _passwordFocusNode,
                                 textInputAction: TextInputAction.done,
@@ -257,26 +259,39 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: DesignTokens.space3),
 
                               // Remember me & Forgot password
-                              Row(
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Checkbox(
-                                    value: _rememberMe,
-                                    onChanged: (v) => setState(
-                                      () => _rememberMe = v ?? false,
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 270,
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        DesignTokens.radiusSm,
-                                      ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Checkbox(
+                                          value: _rememberMe,
+                                          onChanged: (v) => setState(
+                                            () => _rememberMe = v ?? false,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              DesignTokens.radiusSm,
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Text(
+                                            l10n.rememberMe,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  Text(
-                                    l10n.rememberMe,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium,
-                                  ),
-                                  const Spacer(),
                                   TextButton(
                                     onPressed: _showForgotPasswordSheet,
                                     child: Text(l10n.forgotPassword),
@@ -296,6 +311,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     width: double.infinity,
                                     height: 52,
                                     child: FilledButton(
+                                      key: const ValueKey('login-submit'),
                                       onPressed: loading ? null : _submitLogin,
                                       style: FilledButton.styleFrom(
                                         backgroundColor: AppColors.electricTeal,

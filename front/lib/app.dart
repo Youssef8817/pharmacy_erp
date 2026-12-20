@@ -108,6 +108,18 @@ GoRouter createAppRouter(AuthCubit authCubit) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/', builder: (_, _) => const HomeShell()),
       GoRoute(
+        path: '/pos',
+        builder: (_, _) => const HomeShell(initialIndex: 1),
+      ),
+      GoRoute(
+        path: '/inventory',
+        builder: (_, _) => const HomeShell(initialIndex: 2),
+      ),
+      GoRoute(
+        path: '/reports',
+        builder: (_, _) => const HomeShell(initialIndex: 4),
+      ),
+      GoRoute(
         path: '/reservations',
         builder: (_, _) => const ReservationsScreen(),
       ),
@@ -266,16 +278,24 @@ class _PayIntent extends Intent {
 /// Both form factors use the same [IndexedStack] page host so tab state
 /// (POS cart search, scroll positions) survives navigation identically.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  final int initialIndex;
+
+  const HomeShell({super.key, this.initialIndex = 0});
 
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
+  late int _index;
   Future<void> Function()? _payAction;
   VoidCallback? _focusSearchAction;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+  }
 
   List<Widget> _buildPages(AuthState authState) {
     final isOwner =
@@ -324,6 +344,7 @@ class _HomeShellState extends State<HomeShell> {
 
     final destinations = <NavigationDestination>[
       NavigationDestination(
+        key: const ValueKey('nav-dashboard'),
         icon: const Icon(
           LucideIcons.layoutDashboard,
           size: DesignTokens.iconMd,
@@ -335,6 +356,7 @@ class _HomeShellState extends State<HomeShell> {
         label: l10n.navDashboard,
       ),
       NavigationDestination(
+        key: const ValueKey('nav-pos'),
         icon: const Icon(LucideIcons.shoppingCart, size: DesignTokens.iconMd),
         selectedIcon: const Icon(
           LucideIcons.shoppingCart,
@@ -343,6 +365,7 @@ class _HomeShellState extends State<HomeShell> {
         label: l10n.navPos,
       ),
       NavigationDestination(
+        key: const ValueKey('nav-inventory'),
         icon: const Icon(LucideIcons.package, size: DesignTokens.iconMd),
         selectedIcon: const Icon(
           LucideIcons.package,
@@ -351,6 +374,7 @@ class _HomeShellState extends State<HomeShell> {
         label: l10n.navInventory,
       ),
       NavigationDestination(
+        key: const ValueKey('nav-reservations'),
         icon: const Icon(LucideIcons.calendarCheck, size: DesignTokens.iconMd),
         selectedIcon: const Icon(
           LucideIcons.calendarCheck,
@@ -359,6 +383,7 @@ class _HomeShellState extends State<HomeShell> {
         label: l10n.navReservations,
       ),
       NavigationDestination(
+        key: const ValueKey('nav-reports'),
         icon: const Icon(LucideIcons.chartColumn, size: DesignTokens.iconMd),
         selectedIcon: const Icon(
           LucideIcons.chartColumn,
@@ -371,6 +396,7 @@ class _HomeShellState extends State<HomeShell> {
     if (canManageUsers || canManageSettings) {
       destinations.add(
         NavigationDestination(
+          key: const ValueKey('nav-users-settings'),
           icon: const Icon(LucideIcons.users, size: DesignTokens.iconMd),
           selectedIcon: const Icon(
             LucideIcons.users,

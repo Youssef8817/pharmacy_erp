@@ -50,32 +50,42 @@ class _StubApi implements ApiClientInterface {
   final Dio dio = Dio();
   @override
   final TokenStorage tokenStorage = MockTokenStorage();
-  Future<Response<dynamic>> _empty(String path) async =>
-      Response<dynamic>(data: {}, statusCode: 200,
-          requestOptions: RequestOptions(path: path));
+  Future<Response<dynamic>> _empty(String path) async => Response<dynamic>(
+    data: {},
+    statusCode: 200,
+    requestOptions: RequestOptions(path: path),
+  );
   @override
-  Future<Response<dynamic>> get(String path,
-      {Map<String, dynamic>? queryParameters,
-      CancelToken? cancelToken,
-      Map<String, dynamic>? headers,
-      Map<String, dynamic>? extra}) async => _empty(path);
+  Future<Response<dynamic>> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+  }) async => _empty(path);
   @override
-  Future<Response<dynamic>> post(String path,
-      {dynamic data,
-      Map<String, dynamic>? queryParameters,
-      Map<String, dynamic>? headers,
-      Map<String, dynamic>? extra}) async => _empty(path);
+  Future<Response<dynamic>> post(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+  }) async => _empty(path);
   @override
-  Future<Response<dynamic>> put(String path,
-      {dynamic data,
-      Map<String, dynamic>? queryParameters,
-      Map<String, dynamic>? headers,
-      Map<String, dynamic>? extra}) async => _empty(path);
+  Future<Response<dynamic>> put(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+  }) async => _empty(path);
   @override
-  Future<Response<dynamic>> delete(String path,
-      {Map<String, dynamic>? queryParameters,
-      Map<String, dynamic>? headers,
-      Map<String, dynamic>? extra}) async => _empty(path);
+  Future<Response<dynamic>> delete(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+  }) async => _empty(path);
   @override
   Future<void> setToken(String? token) async {}
   @override
@@ -88,7 +98,7 @@ class _StubSaasOpsCubit extends SaasOpsCubit {
 
 class FakeAuthCubit extends AuthCubit {
   FakeAuthCubit(AuthState state)
-      : super(MockAuthRepository(), MockTokenStorage()) {
+    : super(MockAuthRepository(), MockTokenStorage()) {
     emit(state);
   }
   @override
@@ -112,15 +122,15 @@ const testUser = User(
 );
 
 Widget _app(AuthCubit cubit) => MaterialApp.router(
-      routerConfig: createAppRouter(cubit),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('ar'), Locale('en')],
-    );
+  routerConfig: createAppRouter(cubit),
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: const [Locale('ar'), Locale('en')],
+);
 
 List<BlocProvider> _shellProviders(AuthCubit authCubit) {
   final api = _StubApi();
@@ -173,11 +183,12 @@ void main() {
     // Unauthenticated: lands on /login; / is guarded back to /login.
     final unauth = FakeAuthCubit(const AuthUnauthenticated());
     await tester.pumpWidget(
-      MultiBlocProvider(providers: _shellProviders(unauth), child: _app(unauth)),
+      MultiBlocProvider(
+        providers: _shellProviders(unauth),
+        child: _app(unauth),
+      ),
     );
-    final router = GoRouter.of(
-      tester.firstElement(find.byType(LoginScreen)),
-    );
+    final router = GoRouter.of(tester.firstElement(find.byType(LoginScreen)));
     expect(router.state.matchedLocation, '/login');
 
     router.go('/');
@@ -200,5 +211,20 @@ void main() {
     router2.refresh();
     await tester.pump();
     expect(router2.state.matchedLocation, '/');
+
+    router2.go('/inventory');
+    await tester.pump();
+    expect(router2.state.matchedLocation, '/inventory');
+    expect(tester.widget<HomeShell>(find.byType(HomeShell)).initialIndex, 2);
+
+    router2.go('/pos');
+    await tester.pump();
+    expect(router2.state.matchedLocation, '/pos');
+    expect(tester.widget<HomeShell>(find.byType(HomeShell)).initialIndex, 1);
+
+    router2.go('/reports');
+    await tester.pump();
+    expect(router2.state.matchedLocation, '/reports');
+    expect(tester.widget<HomeShell>(find.byType(HomeShell)).initialIndex, 4);
   });
 }

@@ -41,15 +41,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
     try {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.copiedClipboard)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.copiedClipboard)));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${l10n.copyFailed}: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.copyFailed(e))));
       }
     }
   }
@@ -64,7 +62,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   String _buildSalesCsv(List<Sale> sales) {
     final buffer = StringBuffer();
-    buffer.writeln('رقم الفاتورة,التاريخ,الكاشير,عدد الأصناف,الإجمالي,طريقة الدفع,الحالة');
+    buffer.writeln(
+      'رقم الفاتورة,التاريخ,الكاشير,عدد الأصناف,الإجمالي,طريقة الدفع,الحالة',
+    );
     for (final sale in sales) {
       buffer.writeln(
         '#${sale.id},${sale.createdAt ?? ''},${sale.cashierName},'
@@ -88,11 +88,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   String _buildNearExpiryCsv(List<dynamic> batches) {
     final buffer = StringBuffer();
-    buffer.writeln('معرف الدواء,التشغيلة,تاريخ الانتهاء,الكمية,الأيام المتبقية,الحالة');
+    buffer.writeln(
+      'معرف الدواء,التشغيلة,تاريخ الانتهاء,الكمية,الأيام المتبقية,الحالة',
+    );
     for (final batch in batches) {
-      final expiryDate = batch.expiryDate != null ? DateTime.tryParse(batch.expiryDate!) : null;
-      final daysLeft = expiryDate != null ? expiryDate.difference(DateTime.now()).inDays : 0;
-      final status = daysLeft < 0 ? 'منتهية' : (daysLeft <= 30 ? 'قريبة' : 'آمنة');
+      final expiryDate = batch.expiryDate != null
+          ? DateTime.tryParse(batch.expiryDate!)
+          : null;
+      final daysLeft = expiryDate != null
+          ? expiryDate.difference(DateTime.now()).inDays
+          : 0;
+      final status = daysLeft < 0
+          ? 'منتهية'
+          : (daysLeft <= 30 ? 'قريبة' : 'آمنة');
       buffer.writeln(
         '${batch.drugId},${batch.batchNo},${batch.expiryDate ?? ''},${batch.qty},$daysLeft,$status',
       );
@@ -104,7 +112,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final buffer = StringBuffer();
     buffer.writeln('معرف الدواء,الاسم,إجمالي الكمية المباعة,عدد الفواتير');
     for (final item in items) {
-      buffer.writeln('${item.drugId},${item.nameAr ?? ''},${item.totalQty},${item.salesCount ?? 0}');
+      buffer.writeln(
+        '${item.drugId},${item.nameAr ?? ''},${item.totalQty},${item.salesCount ?? 0}',
+      );
     }
     return buffer.toString();
   }
@@ -113,7 +123,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final buffer = StringBuffer();
     buffer.writeln('النوع,التاريخ,تغيير الكمية,المرجع,المستخدم');
     for (final m in movements) {
-      buffer.writeln('${m.type},${m.createdAt ?? ''},${m.qtyChange},${m.reference ?? ''},${m.userName ?? ''}');
+      buffer.writeln(
+        '${m.type},${m.createdAt ?? ''},${m.qtyChange},${m.reference ?? ''},${m.userName ?? ''}',
+      );
     }
     return buffer.toString();
   }
@@ -190,7 +202,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               ListTile(
                 leading: Icon(LucideIcons.list, color: AppColors.electricTeal),
-                title: Text('تفاصيل المبيعات', style: TextStyle(fontWeight: DesignTokens.weightBold)),
+                title: Text(
+                  'تفاصيل المبيعات',
+                  style: TextStyle(fontWeight: DesignTokens.weightBold),
+                ),
                 subtitle: Text('${sales.length} فاتورة'),
               ),
               Divider(height: 1),
@@ -202,7 +217,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildLowStockList(BuildContext context, List<dynamic> items, AppLocalizations l10n) {
+  Widget _buildLowStockList(
+    BuildContext context,
+    List<dynamic> items,
+    AppLocalizations l10n,
+  ) {
     if (items.isEmpty) {
       return EmptyState.noData(
         title: l10n.noLowStock,
@@ -241,7 +260,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildNearExpiryList(BuildContext context, List<dynamic> batches, AppLocalizations l10n) {
+  Widget _buildNearExpiryList(
+    BuildContext context,
+    List<dynamic> batches,
+    AppLocalizations l10n,
+  ) {
     if (batches.isEmpty) {
       return EmptyState.noData(
         title: 'لا توجد منتجات قريبة من الانتهاء',
@@ -273,14 +296,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
         SizedBox(height: DesignTokens.space3),
         Card(
           child: Column(
-            children: batches.map((batch) => _NearExpiryTile(batch: batch)).toList(),
+            children: batches
+                .map((batch) => _NearExpiryTile(batch: batch))
+                .toList(),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildTopSellingList(BuildContext context, List<dynamic> items, AppLocalizations l10n) {
+  Widget _buildTopSellingList(
+    BuildContext context,
+    List<dynamic> items,
+    AppLocalizations l10n,
+  ) {
     if (items.isEmpty) {
       return EmptyState.noData(
         title: 'لا توجد بيانات',
@@ -319,7 +348,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildItemMovementTab(BuildContext context, ReportsState state, AppLocalizations l10n) {
+  Widget _buildItemMovementTab(
+    BuildContext context,
+    ReportsState state,
+    AppLocalizations l10n,
+  ) {
     return Column(
       children: [
         Padding(
@@ -332,8 +365,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
                     labelText: l10n.drugId,
-                    prefixIcon: Icon(LucideIcons.search, size: DesignTokens.iconMd),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(DesignTokens.inputRadius)),
+                    prefixIcon: Icon(
+                      LucideIcons.search,
+                      size: DesignTokens.iconMd,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        DesignTokens.inputRadius,
+                      ),
+                    ),
                     isDense: true,
                   ),
                 ),
@@ -349,20 +389,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 icon: Icon(LucideIcons.refreshCw, size: DesignTokens.iconSm),
                 label: Text(l10n.loadReport),
                 style: FilledButton.styleFrom(
-                  padding: EdgeInsets.symmetric(horizontal: DesignTokens.space4, vertical: DesignTokens.space2),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: DesignTokens.space4,
+                    vertical: DesignTokens.space2,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        Expanded(
-          child: _buildMovementsList(context, state, l10n),
-        ),
+        Expanded(child: _buildMovementsList(context, state, l10n)),
       ],
     );
   }
 
-  Widget _buildMovementsList(BuildContext context, ReportsState state, AppLocalizations l10n) {
+  Widget _buildMovementsList(
+    BuildContext context,
+    ReportsState state,
+    AppLocalizations l10n,
+  ) {
     if (state.movements.isEmpty) {
       return EmptyState.noData(
         title: 'لا توجد حركات',
@@ -376,7 +421,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => _copyToClipboard(_buildMovementsCsv(state.movements)),
+                onPressed: () =>
+                    _copyToClipboard(_buildMovementsCsv(state.movements)),
                 icon: Icon(LucideIcons.download, size: DesignTokens.iconSm),
                 label: Text('تصدير CSV'),
               ),
@@ -384,7 +430,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             SizedBox(width: DesignTokens.space3),
             Expanded(
               child: FilledButton.icon(
-                onPressed: () => _copyToClipboard(_buildMovementsCsv(state.movements)),
+                onPressed: () =>
+                    _copyToClipboard(_buildMovementsCsv(state.movements)),
                 icon: Icon(LucideIcons.copy, size: DesignTokens.iconSm),
                 label: Text(l10n.copyCsv),
               ),
@@ -394,7 +441,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
         SizedBox(height: DesignTokens.space3),
         Card(
           child: Column(
-            children: state.movements.map((m) => _MovementTile(movement: m)).toList(),
+            children: state.movements
+                .map((m) => _MovementTile(movement: m))
+                .toList(),
           ),
         ),
       ],
@@ -404,7 +453,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isMobile = MediaQuery.sizeOf(context).width < DesignTokens.breakpointTablet;
+    final isMobile =
+        MediaQuery.sizeOf(context).width < DesignTokens.breakpointTablet;
     final tabs = [
       ('sales_today', LucideIcons.shoppingCart, l10n.salesToday),
       ('sales_month', LucideIcons.calendar, l10n.salesThisMonth),
@@ -435,8 +485,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 tabAlignment: TabAlignment.start,
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
-                labelStyle: TextStyle(fontWeight: DesignTokens.weightSemiBold, fontSize: 12),
-                unselectedLabelStyle: TextStyle(fontWeight: DesignTokens.weightMedium, fontSize: 12),
+                labelStyle: TextStyle(
+                  fontWeight: DesignTokens.weightSemiBold,
+                  fontSize: 12,
+                ),
+                unselectedLabelStyle: TextStyle(
+                  fontWeight: DesignTokens.weightMedium,
+                  fontSize: 12,
+                ),
                 tabs: tabs.map((tab) {
                   return Tab(
                     child: Row(
@@ -537,7 +593,9 @@ class _ReportSummaryCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: DesignTokens.weightSemiBold,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
                     ),
                   ),
                   SizedBox(height: DesignTokens.space1),
@@ -547,7 +605,9 @@ class _ReportSummaryCard extends StatelessWidget {
                       fontSize: 24,
                       fontWeight: DesignTokens.weightExtraBold,
                       fontFamily: DesignTokens.fontFamilyMono,
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
                     ),
                   ),
                   SizedBox(height: DesignTokens.space1),
@@ -555,7 +615,9 @@ class _ReportSummaryCard extends StatelessWidget {
                     subtitle,
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
                     ),
                   ),
                 ],
@@ -578,10 +640,19 @@ class _SaleListTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: DesignTokens.cardPadding, vertical: DesignTokens.space1),
+      isThreeLine: true,
+      minVerticalPadding: DesignTokens.space2,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.cardPadding,
+        vertical: DesignTokens.space1,
+      ),
       leading: CircleAvatar(
         backgroundColor: AppColors.electricTeal.withValues(alpha: 0.1),
-        child: Icon(LucideIcons.receipt, size: DesignTokens.iconSm, color: AppColors.electricTeal),
+        child: Icon(
+          LucideIcons.receipt,
+          size: DesignTokens.iconSm,
+          color: AppColors.electricTeal,
+        ),
       ),
       title: Text(
         '#${sale.id}',
@@ -608,7 +679,10 @@ class _SaleListTile extends StatelessWidget {
           ),
           Container(
             margin: EdgeInsets.only(top: DesignTokens.space1),
-            padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+            padding: EdgeInsets.symmetric(
+              horizontal: DesignTokens.space2,
+              vertical: DesignTokens.space1,
+            ),
             decoration: BoxDecoration(
               color: AppColors.electricTeal.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
@@ -639,7 +713,10 @@ class _LowStockTile extends StatelessWidget {
     final isLow = item.totalQty <= (item.minQty ?? 0);
 
     return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: DesignTokens.cardPadding, vertical: DesignTokens.space1),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.cardPadding,
+        vertical: DesignTokens.space1,
+      ),
       leading: Container(
         padding: EdgeInsets.all(DesignTokens.space2),
         decoration: BoxDecoration(
@@ -680,7 +757,10 @@ class _LowStockTile extends StatelessWidget {
           ),
           Container(
             margin: EdgeInsets.only(top: DesignTokens.space1),
-            padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
+            padding: EdgeInsets.symmetric(
+              horizontal: DesignTokens.space2,
+              vertical: DesignTokens.space1,
+            ),
             decoration: BoxDecoration(
               color: isLow
                   ? AppColors.warningAmber.withValues(alpha: 0.1)
@@ -711,8 +791,12 @@ class _NearExpiryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final expiryDate = batch.expiryDate != null ? DateTime.tryParse(batch.expiryDate!) : null;
-    final daysLeft = expiryDate != null ? expiryDate.difference(DateTime.now()).inDays : 0;
+    final expiryDate = batch.expiryDate != null
+        ? DateTime.tryParse(batch.expiryDate!)
+        : null;
+    final daysLeft = expiryDate != null
+        ? expiryDate.difference(DateTime.now()).inDays
+        : 0;
     final isExpired = daysLeft < 0;
     final isCritical = daysLeft <= 30 && !isExpired;
 
@@ -734,55 +818,86 @@ class _NearExpiryTile extends StatelessWidget {
       statusLabel = l10n.nearExpirySafe(daysLeft);
     }
 
-    return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: DesignTokens.cardPadding, vertical: DesignTokens.space1),
-      leading: Container(
-        padding: EdgeInsets.all(DesignTokens.space2),
-        decoration: BoxDecoration(
-          color: statusColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+    final leading = Container(
+      padding: EdgeInsets.all(DesignTokens.space2),
+      decoration: BoxDecoration(
+        color: statusColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+      ),
+      child: Icon(statusIcon, color: statusColor, size: DesignTokens.iconMd),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.batchDrugTitle(batch.batchNo, batch.drugId),
+          style: TextStyle(fontWeight: DesignTokens.weightSemiBold),
         ),
-        child: Icon(statusIcon, color: statusColor, size: DesignTokens.iconMd),
-      ),
-      title: Text(
-        l10n.batchDrugTitle(batch.batchNo, batch.drugId),
-        style: TextStyle(fontWeight: DesignTokens.weightSemiBold),
-      ),
-      subtitle: Text(
-        l10n.batchExpirySubtitle(batch.expiryDate ?? l10n.notSpecified, batch.qty),
-        style: TextStyle(
-          fontSize: 12,
-          color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+        SizedBox(height: DesignTokens.space1),
+        Text(
+          l10n.batchExpirySubtitle(
+            batch.expiryDate ?? l10n.notSpecified,
+            batch.qty,
+          ),
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
+          ),
         ),
-      ),
-      trailing: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            '${batch.qty}',
+      ],
+    );
+    final trailing = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          '${batch.qty}',
+          style: TextStyle(
+            fontWeight: DesignTokens.weightExtraBold,
+            fontSize: 18,
+            fontFamily: DesignTokens.fontFamilyMono,
+          ),
+        ),
+        Container(
+          margin: EdgeInsets.only(top: DesignTokens.space1),
+          padding: EdgeInsets.symmetric(
+            horizontal: DesignTokens.space2,
+            vertical: DesignTokens.space1,
+          ),
+          decoration: BoxDecoration(
+            color: statusColor.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
+          ),
+          child: Text(
+            statusLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontWeight: DesignTokens.weightExtraBold,
-              fontSize: 18,
-              fontFamily: DesignTokens.fontFamilyMono,
+              fontSize: 10,
+              fontWeight: DesignTokens.weightSemiBold,
+              color: statusColor,
             ),
           ),
-          Container(
-            margin: EdgeInsets.only(top: DesignTokens.space1),
-            padding: EdgeInsets.symmetric(horizontal: DesignTokens.space2, vertical: DesignTokens.space1),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(DesignTokens.chipRadius),
-            ),
-            child: Text(
-              statusLabel,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: DesignTokens.weightSemiBold,
-                color: statusColor,
-              ),
-            ),
-          ),
+        ),
+      ],
+    );
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.cardPadding,
+        vertical: DesignTokens.space2,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          leading,
+          SizedBox(width: DesignTokens.space3),
+          Expanded(child: details),
+          SizedBox(width: DesignTokens.space2),
+          SizedBox(width: 72, child: trailing),
         ],
       ),
     );
@@ -799,10 +914,17 @@ class _TopSellingTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: DesignTokens.cardPadding, vertical: DesignTokens.space1),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.cardPadding,
+        vertical: DesignTokens.space1,
+      ),
       leading: CircleAvatar(
         backgroundColor: AppColors.electricTeal.withValues(alpha: 0.1),
-        child: Icon(LucideIcons.trendingUp, size: DesignTokens.iconSm, color: AppColors.electricTeal),
+        child: Icon(
+          LucideIcons.trendingUp,
+          size: DesignTokens.iconSm,
+          color: AppColors.electricTeal,
+        ),
       ),
       title: Text(
         item.nameAr ?? 'دواء #${item.drugId}',
@@ -863,7 +985,10 @@ class _MovementTile extends StatelessWidget {
     }
 
     return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: DesignTokens.cardPadding, vertical: DesignTokens.space1),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.cardPadding,
+        vertical: DesignTokens.space1,
+      ),
       leading: Container(
         padding: EdgeInsets.all(DesignTokens.space2),
         decoration: BoxDecoration(
@@ -893,7 +1018,9 @@ class _MovementTile extends StatelessWidget {
               fontWeight: DesignTokens.weightExtraBold,
               fontSize: 16,
               fontFamily: DesignTokens.fontFamilyMono,
-              color: movement.qtyChange > 0 ? AppColors.successGreen : AppColors.errorCoral,
+              color: movement.qtyChange > 0
+                  ? AppColors.successGreen
+                  : AppColors.errorCoral,
             ),
           ),
           if (movement.userName != null)
@@ -901,7 +1028,9 @@ class _MovementTile extends StatelessWidget {
               movement.userName,
               style: TextStyle(
                 fontSize: 10,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
         ],

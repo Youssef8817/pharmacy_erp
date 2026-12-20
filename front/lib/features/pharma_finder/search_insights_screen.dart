@@ -48,6 +48,7 @@ class _SearchInsightsScreenState extends State<SearchInsightsScreen> {
               children: [
                 Expanded(
                   child: TextField(
+                    key: const ValueKey('search-insights-days'),
                     controller: _daysController,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
