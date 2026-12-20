@@ -69,6 +69,7 @@ void main() {
         'user_id': 5,
         'total': '88.00',
         'discount': '12.00',
+        'tax_amount': '15.00',
         'created_at': '2026-12-08T12:00:00Z',
         'items': [
           {
@@ -77,13 +78,20 @@ void main() {
             'stock_batch_id': 4,
             'qty': 2,
             'unit_price': '50.00',
+            'drug': {
+              'name_ar': 'باراسيتامول ٥٠٠',
+              'name_en': 'Paracetamol',
+            },
           },
         ],
       });
       expect(sale.total, 88.00);
       expect(sale.discount, 12.00);
       expect(sale.subtotal, 100.00);
+      expect(sale.taxAmount, 15.00);
       expect(sale.items.single.stockBatchId, 4);
+      expect(sale.items.single.drugNameAr, 'باراسيتامول ٥٠٠');
+      expect(sale.items.single.drugNameEn, 'Paracetamol');
     });
 
     test('CreateSaleRequest serializes exactly the backend contract', () {

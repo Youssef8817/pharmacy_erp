@@ -11,12 +11,13 @@ class Sale extends Model
 {
     use BelongsToPharmacy, HasFactory, SoftDeletes;
 
-    protected $fillable = ['pharmacy_id', 'user_id', 'shift_id', 'subtotal', 'total', 'discount', 'cogs', 'payment_method', 'cash_amount', 'card_amount', 'status', 'client_request_id'];
+    protected $fillable = ['pharmacy_id', 'user_id', 'shift_id', 'subtotal', 'total', 'discount', 'tax_amount', 'cogs', 'payment_method', 'cash_amount', 'card_amount', 'status', 'client_request_id'];
 
     protected $casts = [
         'total' => 'decimal:2',
         'discount' => 'decimal:2',
         'subtotal' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
         'cogs' => 'decimal:2',
         'cash_amount' => 'decimal:2',
         'card_amount' => 'decimal:2',

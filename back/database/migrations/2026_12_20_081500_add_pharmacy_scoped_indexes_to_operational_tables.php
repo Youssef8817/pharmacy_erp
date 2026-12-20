@@ -23,12 +23,6 @@ return new class extends Migration
             $table->index(['pharmacy_id', 'drug_id', 'type', 'created_at'], 'stock_movements_pharmacy_drug_type_created_index');
         });
 
-        // Index for drugs search by name
-        Schema::table('drugs', function (Blueprint $table) {
-            $table->index('name_ar', 'drugs_name_ar_index');
-            $table->index('name_en', 'drugs_name_en_index');
-        });
-
         // Index for reservations by pharmacy and status
         Schema::table('reservations', function (Blueprint $table) {
             $table->index(['pharmacy_id', 'status'], 'reservations_pharmacy_status_index');
@@ -42,6 +36,12 @@ return new class extends Migration
         // Index for purchase invoices by pharmacy and created_at
         Schema::table('purchase_invoices', function (Blueprint $table) {
             $table->index(['pharmacy_id', 'created_at'], 'purchase_invoices_pharmacy_created_index');
+        });
+
+        // Index for drugs search by name
+        Schema::table('drugs', function (Blueprint $table) {
+            $table->index('name_ar', 'drugs_name_ar_index');
+            $table->index('name_en', 'drugs_name_en_index');
         });
     }
 

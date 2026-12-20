@@ -20,6 +20,7 @@ import 'package:front/features/pos/data/models/sale.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
 import 'package:front/features/saas_ops/cubit/shift_cubit.dart';
 import 'package:front/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 typedef PayActionReady = void Function(Future<void> Function() action);
@@ -262,7 +263,11 @@ class _PosScreenState extends State<PosScreen> {
           return;
         }
         if (!mounted) return;
-        _showSnackBar(l10n.saleCompleted);
+        _showSnackBar(
+          l10n.saleCompleted,
+          actionLabel: l10n.invoiceView,
+          onAction: () => context.go('/invoices/${sale.id}'),
+        );
         _resetAfterSale(cartCubit);
       case SalesStatus.queuedOffline:
         _showSnackBar(l10n.saleQueuedOffline, isError: true);
@@ -287,7 +292,12 @@ class _PosScreenState extends State<PosScreen> {
     _searchFocusNode.requestFocus();
   }
 
-  void _showSnackBar(String message, {bool isError = false}) {
+  void _showSnackBar(
+    String message, {
+    bool isError = false,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -297,6 +307,9 @@ class _PosScreenState extends State<PosScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
         ),
+        action: actionLabel == null || onAction == null
+            ? null
+            : SnackBarAction(label: actionLabel, onPressed: onAction),
       ),
     );
   }

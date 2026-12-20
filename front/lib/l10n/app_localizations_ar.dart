@@ -666,4 +666,301 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alertItemsNeedAction => 'عناصر تحتاج إجراءً';
+
+  @override
+  String get invoicesTitle => 'الفواتير';
+
+  @override
+  String get invoice => 'فاتورة';
+
+  @override
+  String get invoiceDate => 'التاريخ';
+
+  @override
+  String get invoiceCashier => 'الكاشير';
+
+  @override
+  String get invoicePayment => 'طريقة الدفع';
+
+  @override
+  String get invoiceStatus => 'الحالة';
+
+  @override
+  String get invoiceStatusCompleted => 'مكتملة';
+
+  @override
+  String get invoiceStatusReturned => 'مُرجَّعة';
+
+  @override
+  String get invoiceItem => 'الصنف';
+
+  @override
+  String get invoiceQty => 'الكمية';
+
+  @override
+  String get invoiceUnitPrice => 'سعر الوحدة';
+
+  @override
+  String get invoiceLineTotal => 'إجمالي السطر';
+
+  @override
+  String get invoiceSubtotal => 'المجموع الفرعي';
+
+  @override
+  String get invoiceDiscount => 'الخصم';
+
+  @override
+  String get invoiceTax => 'الضريبة';
+
+  @override
+  String get invoiceTotalAmount => 'الإجمالي';
+
+  @override
+  String get invoicePaid => 'المدفوع';
+
+  @override
+  String get invoiceCash => 'النقدي';
+
+  @override
+  String get invoiceCard => 'البطاقة';
+
+  @override
+  String get invoiceItems => 'الأصناف';
+
+  @override
+  String get invoiceItemsEmpty => 'لا توجد أصناف على هذه الفاتورة';
+
+  @override
+  String get invoicePrintOrReprint => 'طباعة / إعادة طباعة';
+
+  @override
+  String get invoiceShareExport => 'مشاركة / تصدير';
+
+  @override
+  String get invoiceShareFailed => 'فشل المشاركة';
+
+  @override
+  String get invoicePrintFailed => 'فشل الطباعة';
+
+  @override
+  String get invoicePreview => 'معاينة';
+
+  @override
+  String get invoiceLoadMore => 'تحميل المزيد';
+
+  @override
+  String get invoiceEnd => 'نهاية القائمة';
+
+  @override
+  String get invoiceSearchHint => 'ابحث في الفواتير...';
+
+  @override
+  String get invoiceSearchAction => 'بحث';
+
+  @override
+  String invoiceShowing(Object count, Object total) {
+    return 'عرض $count من $total';
+  }
+
+  @override
+  String get invoiceOpenPos => 'فتح نقطة البيع';
+
+  @override
+  String get invoiceOpenRegistry => 'فتح التقارير';
+
+  @override
+  String get noInvoices => 'لا توجد فواتير';
+
+  @override
+  String get noInvoicesMessage =>
+      'لا توجد مبيعات بعد. أنشئ عملية بيع من نقطة البيع.';
+
+  @override
+  String get invoicesLoadError => 'تعذّر تحميل الفواتير';
+
+  @override
+  String get invoiceLoadError => 'تعذّر تحميل الفاتورة';
+
+  @override
+  String get invoiceNotFound => 'الفاتورة غير موجودة';
+
+  @override
+  String get invoiceView => 'عرض الفاتورة';
+
+  @override
+  String get newSale => 'عملية بيع جديدة';
+
+  @override
+  String get fromDate => 'من تاريخ';
+
+  @override
+  String get toDate => 'إلى تاريخ';
+
+  @override
+  String get applyFilters => 'تطبيق الفلاتر';
+
+  @override
+  String get clearFilters => 'مسح الفلاتر';
+
+  @override
+  String get salesHistoryTitle => 'سجل المبيعات';
+
+  @override
+  String get salesHistoryLoadError => 'تعذّر تحميل المبيعات';
+
+  @override
+  String salesHistoryShowing(Object count, Object total) {
+    return 'عرض $count من $total';
+  }
+
+  @override
+  String get noSales => 'لا توجد مبيعات';
+
+  @override
+  String get noSalesMessage =>
+      'لا توجد مبيعات بعد. أنشئ عملية بيع من نقطة البيع.';
+
+  @override
+  String get unifiedInventoryTitle => 'المخزون';
+
+  @override
+  String get exportCsv => 'تصدير CSV';
+
+  @override
+  String get importCsv => 'استيراد CSV';
+
+  @override
+  String get searchProducts => 'ابحث عن منتج...';
+
+  @override
+  String get filterByCategory => 'الفئة';
+
+  @override
+  String get filterByStatus => 'الحالة';
+
+  @override
+  String get filterBySupplier => 'المورد';
+
+  @override
+  String get tabProducts => 'المنتجات';
+
+  @override
+  String get tabStockBatches => 'دفعات المخزون';
+
+  @override
+  String get tabExpiredItems => 'منتهية الصلاحية';
+
+  @override
+  String get tabPurchases => 'المشتريات';
+
+  @override
+  String get tabSuppliers => 'الموردين';
+
+  @override
+  String get tabReturns => 'المرتجعات';
+
+  @override
+  String get tabStocktaking => 'الجرد';
+
+  @override
+  String get tabStockHealth => 'صحة المخزون';
+
+  @override
+  String get addProduct => 'إضافة منتج';
+
+  @override
+  String get addPurchase => 'إضافة مشترى';
+
+  @override
+  String get addSupplier => 'إضافة مورد';
+
+  @override
+  String get createStocktake => 'جرد جديد';
+
+  @override
+  String get totalProducts => 'إجمالي المنتجات';
+
+  @override
+  String get totalQuantity => 'إجمالي الكمية';
+
+  @override
+  String get stockValue => 'قيمة المخزون';
+
+  @override
+  String get lowStockCount => 'مخزون منخفض';
+
+  @override
+  String get outOfStockCount => 'نفد من المخزون';
+
+  @override
+  String get nearExpiryCount => 'قريب الانتهاء';
+
+  @override
+  String get expiredCount => 'منتهي الصلاحية';
+
+  @override
+  String get stockHealthSummary => 'ملخص صحة المخزون';
+
+  @override
+  String get supplierLabel => 'المورد';
+
+  @override
+  String get noProducts => 'لا توجد منتجات';
+
+  @override
+  String get batchLabel => 'الدفعة';
+
+  @override
+  String get purchasedAtLabel => 'تاريخ الشراء';
+
+  @override
+  String get expiryLabel => 'تاريخ الانتهاء';
+
+  @override
+  String get noBatches => 'لا توجد دفعات مخزون';
+
+  @override
+  String get invoiceNoLabel => 'رقم الفاتورة';
+
+  @override
+  String get amountLabel => 'المبلغ';
+
+  @override
+  String get noPurchases => 'لا توجد مشتريات';
+
+  @override
+  String get noSuppliers => 'لا يوجد موردون';
+
+  @override
+  String get availableQtyLabel => 'الكمية المتاحة';
+
+  @override
+  String get noReturns => 'لا توجد مرتجعات';
+
+  @override
+  String get returnedLabel => 'الكمية المرتجعة';
+
+  @override
+  String get statusInStock => 'متوفر';
+
+  @override
+  String get statusLowStockLabel => 'مخزون منخفض';
+
+  @override
+  String get noStocktakes => 'لا توجد عمليات جرد';
+
+  @override
+  String get expiryTimeline => 'الجدول الزمني للانتهاء';
+
+  @override
+  String get daysUntilExpiry => 'يوم متبقي';
+
+  @override
+  String get statusOutOfStockLabel => 'نفد من المخزون';
+
+  @override
+  String get statusExpired => 'منتهي الصلاحية';
+
+  @override
+  String get statusNearExpiry => 'قريب الانتهاء';
 }

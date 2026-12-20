@@ -86,33 +86,42 @@ final ArabicReshaper _reshaper = ArabicReshaper();
 /// The `pdf` package renders left-to-right without Arabic shaping or
 /// bidi reordering, so Arabic text must be reshaped to presentation
 /// forms and reversed into visual order before layout.
-String _pdfText(String text) {
+String pdfText(String text) {
   if (!ArabicReshaper.isArabic(text)) return text;
   final reshaped = _reshaper.reshape(text);
   return reshaped.split('').reversed.join();
 }
 
-Future<pw.Font> _loadFont(String asset) async {
+Future<pw.Font> loadPdfFont(String asset) async {
   final data = await rootBundle.load(asset);
   return pw.Font.ttf(data);
+}
+
+pw.TextStyle pdfTextStyle(
+  double size, {
+  pw.Font? regular,
+  pw.Font? bold,
+  bool isBold = false,
+}) {
+  return pw.TextStyle(
+    fontSize: size,
+    font: isBold ? bold ?? regular : regular,
+    fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
+  );
 }
 
 Future<pw.Document> _buildDocument(ReceiptData data) async {
   pw.Font? regular;
   pw.Font? bold;
   try {
-    regular = await _loadFont('assets/fonts/Arial.ttf');
-    bold = await _loadFont('assets/fonts/Arial-Bold.ttf');
+    regular = await loadPdfFont('assets/fonts/Arial.ttf');
+    bold = await loadPdfFont('assets/fonts/Arial-Bold.ttf');
   } catch (_) {
     // Fall back to the built-in font; Arabic shaping still applies.
   }
 
   pw.TextStyle style(double size, {bool isBold = false}) {
-    return pw.TextStyle(
-      fontSize: size,
-      font: isBold ? bold ?? regular : regular,
-      fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
-    );
+    return pdfTextStyle(size, regular: regular, bold: bold, isBold: isBold);
   }
 
   final labels = data.labels;
@@ -133,21 +142,21 @@ Future<pw.Document> _buildDocument(ReceiptData data) async {
       build: (context) => [
         pw.Center(
           child: pw.Text(
-            _pdfText(labels.title),
+            pdfText(labels.title),
             style: style(16, isBold: true),
           ),
         ),
         pw.Center(
-          child: pw.Text(_pdfText(labels.receiptTitle), style: style(12)),
+          child: pw.Text(pdfText(labels.receiptTitle), style: style(12)),
         ),
         pw.Divider(),
         pw.Text(
-          '${_pdfText(labels.invoiceNo)} #${data.saleId}',
+          '${pdfText(labels.invoiceNo)} #${data.saleId}',
           style: style(10),
           textAlign: pw.TextAlign.center,
         ),
         pw.Text(
-          '${_pdfText(labels.date)}: ${data.createdAt}',
+          '${pdfText(labels.date)}: ${data.createdAt}',
           style: style(10),
           textAlign: pw.TextAlign.center,
         ),
@@ -163,19 +172,19 @@ Future<pw.Document> _buildDocument(ReceiptData data) async {
           children: [
             pw.TableRow(
               children: [
-                pw.Text(_pdfText(labels.item), style: style(9, isBold: true)),
+                pw.Text(pdfText(labels.item), style: style(9, isBold: true)),
                 pw.Text(
-                  _pdfText(labels.quantity),
+                  pdfText(labels.quantity),
                   style: style(9, isBold: true),
                 ),
-                pw.Text(_pdfText(labels.price), style: style(9, isBold: true)),
-                pw.Text(_pdfText(labels.total), style: style(9, isBold: true)),
+                pw.Text(pdfText(labels.price), style: style(9, isBold: true)),
+                pw.Text(pdfText(labels.total), style: style(9, isBold: true)),
               ],
             ),
             for (final line in data.lines)
               pw.TableRow(
                 children: [
-                  pw.Text(_pdfText(line.name), style: style(8)),
+                  pw.Text(pdfText(line.name), style: style(8)),
                   pw.Text('${line.qty}', style: style(8)),
                   pw.Text(money(line.unitPrice), style: style(8)),
                   pw.Text(money(line.lineTotal), style: style(8)),
@@ -190,7 +199,7 @@ Future<pw.Document> _buildDocument(ReceiptData data) async {
         _row(labels.paid, money(data.amountPaid), style(10)),
         _row(labels.change, money(data.change), style(10)),
         pw.SizedBox(height: 10),
-        pw.Center(child: pw.Text(_pdfText(labels.thankYou), style: style(10))),
+        pw.Center(child: pw.Text(pdfText(labels.thankYou), style: style(10))),
       ],
     ),
   );
@@ -201,7 +210,7 @@ pw.Widget _row(String label, String value, pw.TextStyle textStyle) {
   return pw.Row(
     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
     children: [
-      pw.Text(_pdfText(label), style: textStyle),
+      pw.Text(pdfText(label), style: textStyle),
       pw.Text(value, style: textStyle),
     ],
   );

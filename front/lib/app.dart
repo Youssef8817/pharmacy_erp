@@ -16,10 +16,13 @@ import 'package:front/features/auth/presentation/login_screen.dart';
 import 'package:front/features/catalog/cubit/availability_cubit.dart';
 import 'package:front/features/catalog/cubit/drugs_cubit.dart';
 import 'package:front/features/catalog/cubit/pharmacies_cubit.dart';
+import 'package:front/features/invoices/invoice_details_screen.dart';
+import 'package:front/features/invoices/invoice_list_screen.dart';
+import 'package:front/features/invoices/invoice_preview_screen.dart';
 import 'package:front/features/inventory/cubit/purchases_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_adjustments_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_batches_cubit.dart';
-import 'package:front/features/inventory/inventory_screen.dart';
+import 'package:front/features/inventory/unified_inventory_screen.dart';
 import 'package:front/features/pharma_finder/cubit/pharma_finder_cubit.dart';
 import 'package:front/features/pharma_finder/reservations_screen.dart';
 import 'package:front/features/pharma_finder/search_insights_screen.dart';
@@ -27,6 +30,7 @@ import 'package:front/features/pos/cubit/cart_cubit.dart';
 import 'package:front/features/pos/cubit/reservations_cubit.dart';
 import 'package:front/features/pos/cubit/sales_cubit.dart';
 import 'package:front/features/pos/pos_screen.dart';
+import 'package:front/features/pos/sales_history_screen.dart';
 import 'package:front/features/reports/cubit/reports_cubit.dart';
 import 'package:front/features/reports/reports_screen.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
@@ -118,6 +122,26 @@ GoRouter createAppRouter(AuthCubit authCubit) {
       GoRoute(
         path: '/reports',
         builder: (_, _) => const HomeShell(initialIndex: 4),
+      ),
+      GoRoute(
+        path: '/invoices',
+        builder: (_, _) => const InvoiceListScreen(),
+      ),
+      GoRoute(
+        path: '/invoices/:id/preview',
+        builder: (_, state) => InvoicePreviewScreen(
+          saleId: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/invoices/:id',
+        builder: (_, state) => InvoiceDetailsScreen(
+          saleId: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/sales-history',
+        builder: (_, _) => const SalesHistoryScreen(),
       ),
       GoRoute(
         path: '/reservations',
@@ -315,7 +339,7 @@ class _HomeShellState extends State<HomeShell> {
         onPayActionReady: (action) => _payAction = action,
         onFocusSearchReady: (action) => _focusSearchAction = action,
       ),
-      const InventoryScreen(),
+      const UnifiedInventoryScreen(),
       const ReservationsScreen(),
       const ReportsScreen(),
     ];

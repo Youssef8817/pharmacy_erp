@@ -8,8 +8,11 @@ use App\Models\Pharmacy;
 use App\Models\PharmacyBranch;
 use App\Models\StockBatch;
 use App\Models\User;
+use App\Notifications\ReservationStatusChanged;
 use App\Services\AvailabilityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class PublicApiContractTest extends TestCase
@@ -229,5 +232,81 @@ class PublicApiContractTest extends TestCase
         $this->withHeader('Authorization', "Bearer {$otherToken}")
             ->getJson("/api/v1/reservations/{$id}")
             ->assertForbidden(); // tenant-scoped out (BelongsToPharmacy), not leaked
+    }
+
+    public function test_accept_reservation_sends_sms_to_patient(): void
+    {
+        Notification::fake();
+
+        $id = $this->createReservationWithPii();
+
+        $token = $this->user->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/reservations/{$id}/accept")
+            ->assertOk();
+
+        Notification::assertSentTo(new AnonymousNotifiable, ReservationStatusChanged::class, function ($notification, $channels, $notifiable) {
+            return $notifiable->routeNotificationFor('sms') === '01011111111'
+                && $notification->newStatus === 'accepted';
+        });
+    }
+
+    public function test_reject_reservation_sends_sms_to_patient(): void
+    {
+        Notification::fake();
+
+        $id = $this->createReservationWithPii();
+
+        $token = $this->user->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/reservations/{$id}/reject")
+            ->assertOk();
+
+        Notification::assertSentTo(new AnonymousNotifiable, ReservationStatusChanged::class, function ($notification, $channels, $notifiable) {
+            return $notifiable->routeNotificationFor('sms') === '01011111111'
+                && $notification->newStatus === 'rejected';
+        });
+    }
+
+    public function test_expire_reservation_sends_sms_to_patient(): void
+    {
+        Notification::fake();
+
+        $id = $this->createReservationWithPii();
+
+        $token = $this->user->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/reservations/{$id}/accept")
+            ->assertOk();
+
+        $this->app(\App\Services\ReservationService::class)->expire($id);
+
+        Notification::assertSentTo(new AnonymousNotifiable, ReservationStatusChanged::class, function ($notification, $channels, $notifiable) {
+            return $notifiable->routeNotificationFor('sms') === '01011111111'
+                && $notification->newStatus === 'expired';
+        });
+    }
+
+    public function test_reservation_without_phone_does_not_send_sms(): void
+    {
+        Notification::fake();
+
+        $id = $this->consumer()->postJson('/api/public/v1/reservations', [
+            'pharmacy_id' => $this->pharmacy->id,
+            'drug_id' => $this->drug->id,
+            'qty' => 1,
+            'patient_name' => 'No Phone Patient',
+        ])->assertCreated()->json('id');
+
+        $token = $this->user->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/reservations/{$id}/reject")
+            ->assertOk();
+
+        Notification::assertNothingSent();
     }
 }

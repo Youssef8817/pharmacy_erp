@@ -8,6 +8,7 @@ import 'package:front/features/pos/data/models/sale.dart';
 import 'package:front/features/reports/cubit/reports_cubit.dart';
 import 'package:front/features/reports/cubit/reports_state.dart';
 import 'package:front/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Reports against the real `/v1/reports/*` endpoints. Each tab loads
@@ -195,6 +196,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
             ),
           ],
+        ),
+        SizedBox(height: DesignTokens.space2),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.go('/invoices'),
+            icon: Icon(LucideIcons.receipt, size: DesignTokens.iconSm),
+            label: Text(l10n.invoicesTitle),
+          ),
         ),
         SizedBox(height: DesignTokens.space4),
         Card(
@@ -646,6 +656,7 @@ class _SaleListTile extends StatelessWidget {
         horizontal: DesignTokens.cardPadding,
         vertical: DesignTokens.space1,
       ),
+      onTap: () => context.go('/invoices/${sale.id}'),
       leading: CircleAvatar(
         backgroundColor: AppColors.electricTeal.withValues(alpha: 0.1),
         child: Icon(

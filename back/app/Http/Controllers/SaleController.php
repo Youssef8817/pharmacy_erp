@@ -29,6 +29,9 @@ class SaleController extends Controller
         if ($search = $r->query('q')) {
             $q->where('id', $search);
         }
+        if ($method = $r->query('payment_method')) {
+            $q->where('payment_method', $method);
+        }
 
         return $q->paginate(20);
     }
@@ -87,12 +90,17 @@ class SaleController extends Controller
         // Pharmacy discount cap (server-side, settings-driven).
         $discount = (float) ($request->input('discount') ?? 0);
         $maxPercent = $pharmacy?->setting('max_discount_percent');
-        if ($maxPercent !== null && (float) $maxPercent < 100) {
-            $subtotal = (float) $this->sales->calculateTotals($request->input('items'))['subtotal'];
-            if ($subtotal > 0 && $discount > $subtotal * ((float) $maxPercent / 100)) {
+        $subtotal = (float) $this->sales->calculateTotals($request->input('items'))['subtotal'];
+        if ($maxPercent !== null && (float) $maxPercent < 100 && $subtotal > 0) {
+            if ($discount > $subtotal * ((float) $maxPercent / 100)) {
                 throw ValidationException::withMessages(['discount' => 'الخصم يتجاوز الحد المسموح ('.$maxPercent.'%).']);
             }
         }
+
+        // Tax is server-authoritative: computed from the pharmacy tax rate,
+        // never accepted as an arbitrary client value.
+        $taxRate = (float) ($pharmacy?->setting('tax_rate') ?? 0);
+        $taxAmount = $subtotal > 0 ? round($subtotal * $taxRate / 100, 2) : 0;
 
         try {
             return $this->sales->createSale(
@@ -108,6 +116,7 @@ class SaleController extends Controller
                 $shiftId,
                 $clientRequestId,
                 $user->role,
+                $taxAmount,
             );
         } catch (InsufficientStockException $e) {
             throw ValidationException::withMessages(['items' => $e->getMessage()]);

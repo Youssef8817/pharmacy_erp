@@ -25,9 +25,18 @@ class SaleService
      *
      * @param  array  $payment  ['method' => cash|card|mixed, 'cash_amount' => ?, 'card_amount' => ?]
      */
-    public function createSale(int $pharmacyId, array $items, float $discount = 0, array $payment = [], ?int $userId = null, ?int $shiftId = null, ?string $clientRequestId = null, ?string $userRole = null): Sale
-    {
-        return DB::transaction(function () use ($pharmacyId, $items, $discount, $payment, $userId, $shiftId, $clientRequestId) {
+    public function createSale(
+        int $pharmacyId,
+        array $items,
+        float $discount = 0,
+        array $payment = [],
+        ?int $userId = null,
+        ?int $shiftId = null,
+        ?string $clientRequestId = null,
+        ?string $userRole = null,
+        float $taxAmount = 0,
+    ): Sale {
+        return DB::transaction(function () use ($pharmacyId, $items, $discount, $payment, $userId, $shiftId, $clientRequestId, $taxAmount) {
             // Idempotent replay: a retried submission with the same client
             // key returns the original invoice without touching stock again.
             if ($clientRequestId) {
@@ -120,8 +129,11 @@ class SaleService
             if ($discount > $subtotal) {
                 throw ValidationException::withMessages(['discount' => 'Discount cannot exceed subtotal.']);
             }
+            if ($taxAmount < 0) {
+                throw ValidationException::withMessages(['tax_amount' => 'Tax cannot be negative.']);
+            }
 
-            $total = max(0, round($subtotal - $discount, 2));
+            $total = max(0, round($subtotal - $discount + $taxAmount, 2));
 
             // Resolve payment split server-side.
             $method = $payment['method'] ?? 'cash';
@@ -150,6 +162,7 @@ class SaleService
                 'subtotal' => $subtotal,
                 'total' => $total,
                 'discount' => $discount,
+                'tax_amount' => $taxAmount,
                 'cogs' => round($cogs, 2),
                 'payment_method' => $method,
                 'cash_amount' => $cashAmount,

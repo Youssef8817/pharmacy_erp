@@ -12,6 +12,8 @@ class SaleItem {
   final double unitPrice;
   final double unitCost;
   final int returnedQty;
+  final String? drugNameAr;
+  final String? drugNameEn;
 
   const SaleItem({
     this.id,
@@ -21,6 +23,8 @@ class SaleItem {
     required this.unitPrice,
     this.unitCost = 0,
     this.returnedQty = 0,
+    this.drugNameAr,
+    this.drugNameEn,
   });
 
   double get lineTotal => unitPrice * qty;
@@ -34,7 +38,15 @@ class SaleItem {
       unitPrice: asDoubleOr(json['unit_price'], 0),
       unitCost: asDoubleOr(json['unit_cost'], 0),
       returnedQty: asIntOr(json['returned_qty'], 0),
+      drugNameAr: _drugName(json, 'name_ar'),
+      drugNameEn: _drugName(json, 'name_en'),
     );
+  }
+
+  static String? _drugName(Map<String, dynamic> json, String field) {
+    final drug = json['drug'];
+    if (drug is! Map) return null;
+    return asString(drug[field]);
   }
 
   Map<String, dynamic> toJson() => {
@@ -56,10 +68,13 @@ class SaleItem {
           drugId == other.drugId &&
           stockBatchId == other.stockBatchId &&
           qty == other.qty &&
-          unitPrice == other.unitPrice;
+          unitPrice == other.unitPrice &&
+          drugNameAr == other.drugNameAr &&
+          drugNameEn == other.drugNameEn;
 
   @override
-  int get hashCode => Object.hash(id, drugId, stockBatchId, qty, unitPrice);
+  int get hashCode =>
+      Object.hash(id, drugId, stockBatchId, qty, unitPrice, drugNameAr, drugNameEn);
 }
 
 /// Backend sale record. The server is authoritative for money: it picks
@@ -73,6 +88,7 @@ class Sale {
   final double total;
   final double discount;
   final double subtotal;
+  final double taxAmount;
   final double cogs;
   final String paymentMethod;
   final double cashAmount;
@@ -92,6 +108,7 @@ class Sale {
     required this.total,
     required this.discount,
     this.subtotal = 0,
+    this.taxAmount = 0,
     this.cogs = 0,
     this.paymentMethod = 'cash',
     this.cashAmount = 0,
@@ -118,6 +135,7 @@ class Sale {
       discount: discount,
       // Legacy payloads omit subtotal; derive it from the money fields.
       subtotal: asDouble(json['subtotal']) ?? (total + discount),
+      taxAmount: asDoubleOr(json['tax_amount'], 0),
       cogs: asDoubleOr(json['cogs'], 0),
       paymentMethod: asStringOr(json['payment_method'], 'cash'),
       cashAmount: asDoubleOr(json['cash_amount'], 0),
@@ -139,6 +157,7 @@ class Sale {
     'total': total,
     'discount': discount,
     'subtotal': subtotal,
+    'tax_amount': taxAmount,
     'cogs': cogs,
     'payment_method': paymentMethod,
     'cash_amount': cashAmount,
@@ -161,6 +180,7 @@ class Sale {
           userId == other.userId &&
           total == other.total &&
           discount == other.discount &&
+          taxAmount == other.taxAmount &&
           const ListEquality<SaleItem>().equals(items, other.items) &&
           createdAt == other.createdAt &&
           updatedAt == other.updatedAt &&
@@ -174,6 +194,7 @@ class Sale {
     userId,
     total,
     discount,
+    taxAmount,
     Object.hashAll(items),
     createdAt,
     updatedAt,
@@ -183,6 +204,30 @@ class Sale {
 
   @override
   String toString() => 'Sale(id: $id, total: $total, discount: $discount)';
+}
+
+/// Paginated envelope returned by `GET /v1/sales`.
+class SalePage {
+  final List<Sale> items;
+  final int currentPage;
+  final int? lastPage;
+  final int? total;
+
+  const SalePage({
+    required this.items,
+    required this.currentPage,
+    this.lastPage,
+    this.total,
+  });
+
+  factory SalePage.fromJson(Map<String, dynamic> json) {
+    return SalePage(
+      items: asList(json['data'], Sale.fromJson),
+      currentPage: asIntOr(json['current_page'], 1),
+      lastPage: asInt(json['last_page']),
+      total: asInt(json['total']),
+    );
+  }
 }
 
 class CreateSaleItemRequest {

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Channels\SmsChannel;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->app->extend(ChannelManager::class, function ($manager) {
+            $manager->extend('sms', function () {
+                return new SmsChannel;
+            });
+
+            return $manager;
+        });
     }
 }

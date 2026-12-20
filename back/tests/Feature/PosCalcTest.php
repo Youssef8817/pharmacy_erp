@@ -111,6 +111,52 @@ class PosCalcTest extends TestCase
         $this->assertEquals(20.00, $sale->discount);
     }
 
+    public function test_sale_with_tax_includes_tax_in_total(): void
+    {
+        $items = [
+            ['drug_id' => $this->drug1->id, 'qty' => 2],
+        ];
+
+        $sale = $this->saleService->createSale(
+            $this->branch->id,
+            $items,
+            0,
+            [],
+            null,
+            null,
+            null,
+            null,
+            15.00,
+        );
+
+        $this->assertEquals(215.00, $sale->total); // 200 subtotal + 15 tax
+        $this->assertEquals(15.00, $sale->tax_amount);
+        $this->assertEquals(0, $sale->discount);
+    }
+
+    public function test_sale_discount_and_tax_combine(): void
+    {
+        $items = [
+            ['drug_id' => $this->drug1->id, 'qty' => 2],
+        ];
+
+        $sale = $this->saleService->createSale(
+            $this->branch->id,
+            $items,
+            20.00,
+            [],
+            null,
+            null,
+            null,
+            null,
+            10.00,
+        );
+
+        $this->assertEquals(190.00, $sale->total); // 200 - 20 + 10
+        $this->assertEquals(20.00, $sale->discount);
+        $this->assertEquals(10.00, $sale->tax_amount);
+    }
+
     public function test_discount_cannot_exceed_subtotal(): void
     {
         $items = [

@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @invoiceNo.
   ///
   /// In en, this message translates to:
-  /// **'Invoice #'**
+  /// **'Invoice'**
   String get invoiceNo;
 
   /// No description provided for @item.
@@ -1345,6 +1345,588 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Items need action'**
   String get alertItemsNeedAction;
+
+  /// No description provided for @invoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get invoicesTitle;
+
+  /// No description provided for @invoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoice;
+
+  /// No description provided for @invoiceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get invoiceDate;
+
+  /// No description provided for @invoiceCashier.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get invoiceCashier;
+
+  /// No description provided for @invoicePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get invoicePayment;
+
+  /// No description provided for @invoiceStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get invoiceStatus;
+
+  /// No description provided for @invoiceStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get invoiceStatusCompleted;
+
+  /// No description provided for @invoiceStatusReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get invoiceStatusReturned;
+
+  /// No description provided for @invoiceItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get invoiceItem;
+
+  /// No description provided for @invoiceQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get invoiceQty;
+
+  /// No description provided for @invoiceUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit Price'**
+  String get invoiceUnitPrice;
+
+  /// No description provided for @invoiceLineTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Total'**
+  String get invoiceLineTotal;
+
+  /// No description provided for @invoiceSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get invoiceSubtotal;
+
+  /// No description provided for @invoiceDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get invoiceDiscount;
+
+  /// No description provided for @invoiceTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get invoiceTax;
+
+  /// No description provided for @invoiceTotalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get invoiceTotalAmount;
+
+  /// No description provided for @invoicePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get invoicePaid;
+
+  /// No description provided for @invoiceCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get invoiceCash;
+
+  /// No description provided for @invoiceCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get invoiceCard;
+
+  /// No description provided for @invoiceItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get invoiceItems;
+
+  /// No description provided for @invoiceItemsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items on this invoice'**
+  String get invoiceItemsEmpty;
+
+  /// No description provided for @invoicePrintOrReprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print / Reprint'**
+  String get invoicePrintOrReprint;
+
+  /// No description provided for @invoiceShareExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Share / Export'**
+  String get invoiceShareExport;
+
+  /// No description provided for @invoiceShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Share failed'**
+  String get invoiceShareFailed;
+
+  /// No description provided for @invoicePrintFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Print failed'**
+  String get invoicePrintFailed;
+
+  /// No description provided for @invoicePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get invoicePreview;
+
+  /// No description provided for @invoiceLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get invoiceLoadMore;
+
+  /// No description provided for @invoiceEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End of list'**
+  String get invoiceEnd;
+
+  /// No description provided for @invoiceSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search invoices...'**
+  String get invoiceSearchHint;
+
+  /// No description provided for @invoiceSearchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get invoiceSearchAction;
+
+  /// No description provided for @invoiceShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {count} of {total}'**
+  String invoiceShowing(Object count, Object total);
+
+  /// No description provided for @invoiceOpenPos.
+  ///
+  /// In en, this message translates to:
+  /// **'Open POS'**
+  String get invoiceOpenPos;
+
+  /// No description provided for @invoiceOpenRegistry.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports'**
+  String get invoiceOpenRegistry;
+
+  /// No description provided for @noInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices'**
+  String get noInvoices;
+
+  /// No description provided for @noInvoicesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no sales yet. Create a sale at the Point of Sale.'**
+  String get noInvoicesMessage;
+
+  /// No description provided for @invoicesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load invoices'**
+  String get invoicesLoadError;
+
+  /// No description provided for @invoiceLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load invoice'**
+  String get invoiceLoadError;
+
+  /// No description provided for @invoiceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice not found'**
+  String get invoiceNotFound;
+
+  /// No description provided for @invoiceView.
+  ///
+  /// In en, this message translates to:
+  /// **'View invoice'**
+  String get invoiceView;
+
+  /// No description provided for @newSale.
+  ///
+  /// In en, this message translates to:
+  /// **'New sale'**
+  String get newSale;
+
+  /// No description provided for @fromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From date'**
+  String get fromDate;
+
+  /// No description provided for @toDate.
+  ///
+  /// In en, this message translates to:
+  /// **'To date'**
+  String get toDate;
+
+  /// No description provided for @applyFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get applyFilters;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @salesHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales history'**
+  String get salesHistoryTitle;
+
+  /// No description provided for @salesHistoryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load sales'**
+  String get salesHistoryLoadError;
+
+  /// No description provided for @salesHistoryShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {count} of {total}'**
+  String salesHistoryShowing(Object count, Object total);
+
+  /// No description provided for @noSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales'**
+  String get noSales;
+
+  /// No description provided for @noSalesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no sales yet. Create a sale at the Point of Sale.'**
+  String get noSalesMessage;
+
+  /// No description provided for @unifiedInventoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get unifiedInventoryTitle;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @importCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Import CSV'**
+  String get importCsv;
+
+  /// No description provided for @searchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products...'**
+  String get searchProducts;
+
+  /// No description provided for @filterByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get filterByCategory;
+
+  /// No description provided for @filterByStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get filterByStatus;
+
+  /// No description provided for @filterBySupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get filterBySupplier;
+
+  /// No description provided for @tabProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get tabProducts;
+
+  /// No description provided for @tabStockBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock batches'**
+  String get tabStockBatches;
+
+  /// No description provided for @tabExpiredItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired items'**
+  String get tabExpiredItems;
+
+  /// No description provided for @tabPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get tabPurchases;
+
+  /// No description provided for @tabSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get tabSuppliers;
+
+  /// No description provided for @tabReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get tabReturns;
+
+  /// No description provided for @tabStocktaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Stocktaking'**
+  String get tabStocktaking;
+
+  /// No description provided for @tabStockHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock health'**
+  String get tabStockHealth;
+
+  /// No description provided for @addProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get addProduct;
+
+  /// No description provided for @addPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Add purchase'**
+  String get addPurchase;
+
+  /// No description provided for @addSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add supplier'**
+  String get addSupplier;
+
+  /// No description provided for @createStocktake.
+  ///
+  /// In en, this message translates to:
+  /// **'New stocktake'**
+  String get createStocktake;
+
+  /// No description provided for @totalProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Total products'**
+  String get totalProducts;
+
+  /// No description provided for @totalQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Total quantity'**
+  String get totalQuantity;
+
+  /// No description provided for @stockValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock value'**
+  String get stockValue;
+
+  /// No description provided for @lowStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get lowStockCount;
+
+  /// No description provided for @outOfStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get outOfStockCount;
+
+  /// No description provided for @nearExpiryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Near expiry'**
+  String get nearExpiryCount;
+
+  /// No description provided for @expiredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get expiredCount;
+
+  /// No description provided for @stockHealthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock health summary'**
+  String get stockHealthSummary;
+
+  /// No description provided for @supplierLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get supplierLabel;
+
+  /// No description provided for @noProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No products'**
+  String get noProducts;
+
+  /// No description provided for @batchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch'**
+  String get batchLabel;
+
+  /// No description provided for @purchasedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased at'**
+  String get purchasedAtLabel;
+
+  /// No description provided for @expiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry'**
+  String get expiryLabel;
+
+  /// No description provided for @noBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock batches'**
+  String get noBatches;
+
+  /// No description provided for @invoiceNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice no.'**
+  String get invoiceNoLabel;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amountLabel;
+
+  /// No description provided for @noPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases'**
+  String get noPurchases;
+
+  /// No description provided for @noSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'No suppliers'**
+  String get noSuppliers;
+
+  /// No description provided for @availableQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Available qty'**
+  String get availableQtyLabel;
+
+  /// No description provided for @noReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'No returns'**
+  String get noReturns;
+
+  /// No description provided for @returnedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get returnedLabel;
+
+  /// No description provided for @statusInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get statusInStock;
+
+  /// No description provided for @statusLowStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get statusLowStockLabel;
+
+  /// No description provided for @noStocktakes.
+  ///
+  /// In en, this message translates to:
+  /// **'No stocktakes'**
+  String get noStocktakes;
+
+  /// No description provided for @expiryTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry timeline'**
+  String get expiryTimeline;
+
+  /// No description provided for @daysUntilExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'days left'**
+  String get daysUntilExpiry;
+
+  /// No description provided for @statusOutOfStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get statusOutOfStockLabel;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get statusExpired;
+
+  /// No description provided for @statusNearExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Near expiry'**
+  String get statusNearExpiry;
 }
 
 class _AppLocalizationsDelegate

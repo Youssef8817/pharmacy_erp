@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Reservation;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
+use App\Notifications\ReservationStatusChanged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class ReservationService
@@ -96,6 +98,8 @@ class ReservationService
 
             $this->availability->updateAvailability($reservation->pharmacy_id, $reservation->drug_id);
 
+            $this->notifyStatus($reservation, 'pending', 'accepted');
+
             return $reservation->fresh();
         });
     }
@@ -110,12 +114,20 @@ class ReservationService
             ]);
         }
 
-        return $reservation->update(['status' => 'rejected']);
+        $previous = $reservation->status;
+
+        $reservation->update(['status' => 'rejected']);
+
+        $this->notifyStatus($reservation, $previous, 'rejected');
+
+        return $reservation->fresh();
     }
 
     public function expire(int $reservationId): void
     {
         $reservation = Reservation::findOrFail($reservationId);
+
+        $previous = $reservation->status;
 
         if ($reservation->status === 'accepted' && $reservation->stock_batch_id && $reservation->reserved_qty > 0) {
             DB::transaction(function () use ($reservation) {
@@ -139,6 +151,8 @@ class ReservationService
         }
 
         $reservation->update(['status' => 'expired']);
+
+        $this->notifyStatus($reservation, $previous, 'expired');
     }
 
     public function expireOldReservations(): int
@@ -166,5 +180,15 @@ class ReservationService
         }
 
         return $count;
+    }
+
+    protected function notifyStatus(Reservation $reservation, string $previous, string $new): void
+    {
+        if ($previous === $new || blank($reservation->phone)) {
+            return;
+        }
+
+        Notification::route('sms', $reservation->phone)
+            ->notify(new ReservationStatusChanged($reservation, $previous, $new));
     }
 }

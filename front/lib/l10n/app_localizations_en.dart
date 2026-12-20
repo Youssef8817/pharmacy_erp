@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptTitle => 'Sales Receipt';
 
   @override
-  String get invoiceNo => 'Invoice #';
+  String get invoiceNo => 'Invoice';
 
   @override
   String get item => 'Item';
@@ -667,4 +667,301 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertItemsNeedAction => 'Items need action';
+
+  @override
+  String get invoicesTitle => 'Invoices';
+
+  @override
+  String get invoice => 'Invoice';
+
+  @override
+  String get invoiceDate => 'Date';
+
+  @override
+  String get invoiceCashier => 'Cashier';
+
+  @override
+  String get invoicePayment => 'Payment';
+
+  @override
+  String get invoiceStatus => 'Status';
+
+  @override
+  String get invoiceStatusCompleted => 'Completed';
+
+  @override
+  String get invoiceStatusReturned => 'Returned';
+
+  @override
+  String get invoiceItem => 'Item';
+
+  @override
+  String get invoiceQty => 'Qty';
+
+  @override
+  String get invoiceUnitPrice => 'Unit Price';
+
+  @override
+  String get invoiceLineTotal => 'Line Total';
+
+  @override
+  String get invoiceSubtotal => 'Subtotal';
+
+  @override
+  String get invoiceDiscount => 'Discount';
+
+  @override
+  String get invoiceTax => 'Tax';
+
+  @override
+  String get invoiceTotalAmount => 'Total';
+
+  @override
+  String get invoicePaid => 'Paid';
+
+  @override
+  String get invoiceCash => 'Cash';
+
+  @override
+  String get invoiceCard => 'Card';
+
+  @override
+  String get invoiceItems => 'Items';
+
+  @override
+  String get invoiceItemsEmpty => 'No items on this invoice';
+
+  @override
+  String get invoicePrintOrReprint => 'Print / Reprint';
+
+  @override
+  String get invoiceShareExport => 'Share / Export';
+
+  @override
+  String get invoiceShareFailed => 'Share failed';
+
+  @override
+  String get invoicePrintFailed => 'Print failed';
+
+  @override
+  String get invoicePreview => 'Preview';
+
+  @override
+  String get invoiceLoadMore => 'Load more';
+
+  @override
+  String get invoiceEnd => 'End of list';
+
+  @override
+  String get invoiceSearchHint => 'Search invoices...';
+
+  @override
+  String get invoiceSearchAction => 'Search';
+
+  @override
+  String invoiceShowing(Object count, Object total) {
+    return 'Showing $count of $total';
+  }
+
+  @override
+  String get invoiceOpenPos => 'Open POS';
+
+  @override
+  String get invoiceOpenRegistry => 'Open reports';
+
+  @override
+  String get noInvoices => 'No invoices';
+
+  @override
+  String get noInvoicesMessage =>
+      'There are no sales yet. Create a sale at the Point of Sale.';
+
+  @override
+  String get invoicesLoadError => 'Could not load invoices';
+
+  @override
+  String get invoiceLoadError => 'Could not load invoice';
+
+  @override
+  String get invoiceNotFound => 'Invoice not found';
+
+  @override
+  String get invoiceView => 'View invoice';
+
+  @override
+  String get newSale => 'New sale';
+
+  @override
+  String get fromDate => 'From date';
+
+  @override
+  String get toDate => 'To date';
+
+  @override
+  String get applyFilters => 'Apply filters';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get salesHistoryTitle => 'Sales history';
+
+  @override
+  String get salesHistoryLoadError => 'Could not load sales';
+
+  @override
+  String salesHistoryShowing(Object count, Object total) {
+    return 'Showing $count of $total';
+  }
+
+  @override
+  String get noSales => 'No sales';
+
+  @override
+  String get noSalesMessage =>
+      'There are no sales yet. Create a sale at the Point of Sale.';
+
+  @override
+  String get unifiedInventoryTitle => 'Inventory';
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get importCsv => 'Import CSV';
+
+  @override
+  String get searchProducts => 'Search products...';
+
+  @override
+  String get filterByCategory => 'Category';
+
+  @override
+  String get filterByStatus => 'Status';
+
+  @override
+  String get filterBySupplier => 'Supplier';
+
+  @override
+  String get tabProducts => 'Products';
+
+  @override
+  String get tabStockBatches => 'Stock batches';
+
+  @override
+  String get tabExpiredItems => 'Expired items';
+
+  @override
+  String get tabPurchases => 'Purchases';
+
+  @override
+  String get tabSuppliers => 'Suppliers';
+
+  @override
+  String get tabReturns => 'Returns';
+
+  @override
+  String get tabStocktaking => 'Stocktaking';
+
+  @override
+  String get tabStockHealth => 'Stock health';
+
+  @override
+  String get addProduct => 'Add product';
+
+  @override
+  String get addPurchase => 'Add purchase';
+
+  @override
+  String get addSupplier => 'Add supplier';
+
+  @override
+  String get createStocktake => 'New stocktake';
+
+  @override
+  String get totalProducts => 'Total products';
+
+  @override
+  String get totalQuantity => 'Total quantity';
+
+  @override
+  String get stockValue => 'Stock value';
+
+  @override
+  String get lowStockCount => 'Low stock';
+
+  @override
+  String get outOfStockCount => 'Out of stock';
+
+  @override
+  String get nearExpiryCount => 'Near expiry';
+
+  @override
+  String get expiredCount => 'Expired';
+
+  @override
+  String get stockHealthSummary => 'Stock health summary';
+
+  @override
+  String get supplierLabel => 'Supplier';
+
+  @override
+  String get noProducts => 'No products';
+
+  @override
+  String get batchLabel => 'Batch';
+
+  @override
+  String get purchasedAtLabel => 'Purchased at';
+
+  @override
+  String get expiryLabel => 'Expiry';
+
+  @override
+  String get noBatches => 'No stock batches';
+
+  @override
+  String get invoiceNoLabel => 'Invoice no.';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String get noPurchases => 'No purchases';
+
+  @override
+  String get noSuppliers => 'No suppliers';
+
+  @override
+  String get availableQtyLabel => 'Available qty';
+
+  @override
+  String get noReturns => 'No returns';
+
+  @override
+  String get returnedLabel => 'Returned';
+
+  @override
+  String get statusInStock => 'In stock';
+
+  @override
+  String get statusLowStockLabel => 'Low stock';
+
+  @override
+  String get noStocktakes => 'No stocktakes';
+
+  @override
+  String get expiryTimeline => 'Expiry timeline';
+
+  @override
+  String get daysUntilExpiry => 'days left';
+
+  @override
+  String get statusOutOfStockLabel => 'Out of stock';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String get statusNearExpiry => 'Near expiry';
 }
