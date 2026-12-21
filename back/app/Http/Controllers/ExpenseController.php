@@ -39,7 +39,8 @@ class ExpenseController extends Controller
             'payment_method' => ['nullable', Rule::in(['cash', 'card'])],
             'expense_date' => 'required|date',
             'attachment_url' => 'nullable|string|max:500',
-            'shift_id' => 'nullable|exists:shifts,id',
+            'shift_id' => ['nullable', Rule::exists('shifts', 'id')
+                ->where('pharmacy_id', (int) $user->activePharmacyId())->where('status', 'open')],
         ]);
 
         $pharmacyId = (int) $user->activePharmacyId();

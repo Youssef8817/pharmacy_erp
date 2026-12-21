@@ -173,4 +173,5 @@ Route::middleware('ratelimit')->prefix('public/v1')->group(function () {
     Route::get('availability/changes', [PublicController::class, 'availabilityChanges']);
     Route::post('reservations', [PublicController::class, 'createExternalReservation']);
     Route::get('reservations/{id}', [ReservationController::class, 'publicShow']);
+    Route::post('reservations/{id}/cancel', [PublicController::class, 'cancelExternalReservation'])->whereNumber('id');
 });

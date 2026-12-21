@@ -155,6 +155,48 @@ class ReservationService
         $this->notifyStatus($reservation, $previous, 'expired');
     }
 
+    /**
+     * Patient-initiated cancel via the public API. Releases reserved stock
+     * for accepted reservations (ledger + availability in one transaction).
+     * No SMS: the patient triggered it.
+     */
+    public function cancel(int $reservationId): Reservation
+    {
+        return DB::transaction(function () use ($reservationId) {
+            $reservation = Reservation::withoutGlobalScopes()->whereKey($reservationId)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($reservation->status, ['pending', 'accepted'], true)) {
+                throw ValidationException::withMessages(['status' => 'لا يمكن إلغاء حجز حالته '.$reservation->status.'.']);
+            }
+
+            if ($reservation->status === 'accepted' && $reservation->stock_batch_id && $reservation->reserved_qty > 0) {
+                $batch = StockBatch::withoutGlobalScopes()->find($reservation->stock_batch_id);
+                $before = $batch ? (int) $batch->qty : null;
+                if ($batch) {
+                    $batch->qty += $reservation->reserved_qty;
+                    $batch->save();
+                }
+
+                StockMovement::create([
+                    'pharmacy_id' => $reservation->pharmacy_id,
+                    'drug_id' => $reservation->drug_id,
+                    'stock_batch_id' => $reservation->stock_batch_id,
+                    'type' => 'reservation_cancelled',
+                    'qty_change' => $reservation->reserved_qty,
+                    'qty_before' => $before,
+                    'qty_after' => $batch ? (int) $batch->qty : null,
+                    'ref' => 'reservation cancelled '.$reservation->id,
+                ]);
+
+                $this->availability->updateAvailability($reservation->pharmacy_id, $reservation->drug_id);
+            }
+
+            $reservation->update(['status' => 'cancelled']);
+
+            return $reservation;
+        });
+    }
+
     public function expireOldReservations(): int
     {
         $count = 0;

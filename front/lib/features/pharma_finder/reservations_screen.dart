@@ -35,6 +35,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       ReservationStatus.accepted => status.name,
       ReservationStatus.rejected => status.name,
       ReservationStatus.expired => status.name,
+      ReservationStatus.cancelled => status.name,
       ReservationStatus.unknown => status.name,
     };
   }

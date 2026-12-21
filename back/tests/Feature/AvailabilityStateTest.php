@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\AvailabilityState;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Services\AvailabilityService;
@@ -17,8 +16,6 @@ class AvailabilityStateTest extends TestCase
     use RefreshDatabase;
 
     protected Pharmacy $pharmacy;
-
-    protected PharmacyBranch $branch;
 
     protected User $user;
 
@@ -32,12 +29,8 @@ class AvailabilityStateTest extends TestCase
         $this->availability = app(AvailabilityService::class);
 
         $this->pharmacy = Pharmacy::factory()->create();
-        $this->branch = PharmacyBranch::factory()->create([
-            'pharmacy_id' => $this->pharmacy->id,
-        ]);
         $this->user = User::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'role' => 'pharmacist',
         ]);
         $this->drug = Drug::factory()->create(['price' => 50.00]);
@@ -77,17 +70,16 @@ class AvailabilityStateTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 15,
             'expiry_date' => now()->addDays(100),
         ]);
 
-        $changed = $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $changed = $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         $this->assertTrue($changed);
 
-        $state = AvailabilityState::where('branch_id', $this->branch->id)
+        $state = AvailabilityState::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug->id)
             ->first();
 
@@ -102,24 +94,23 @@ class AvailabilityStateTest extends TestCase
         // Start with high stock
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 15,
             'expiry_date' => now()->addDays(100),
         ]);
 
-        $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         // Reduce stock to low
-        StockBatch::where('branch_id', $this->branch->id)
+        StockBatch::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug->id)
             ->update(['qty' => 5]);
 
-        $changed = $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $changed = $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         $this->assertTrue($changed);
 
-        $state = AvailabilityState::where('branch_id', $this->branch->id)
+        $state = AvailabilityState::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug->id)
             ->first();
 
@@ -131,16 +122,15 @@ class AvailabilityStateTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 15,
             'expiry_date' => now()->addDays(100),
         ]);
 
-        $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         // Call again without changes
-        $changed = $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $changed = $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         $this->assertFalse($changed);
     }
@@ -149,22 +139,21 @@ class AvailabilityStateTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 15,
             'expiry_date' => now()->addDays(100),
         ]);
 
-        $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         // Update drug price
         $this->drug->update(['price' => 75.00]);
 
-        $changed = $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $changed = $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         $this->assertTrue($changed);
 
-        $state = AvailabilityState::where('branch_id', $this->branch->id)
+        $state = AvailabilityState::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug->id)
             ->first();
 
@@ -175,15 +164,14 @@ class AvailabilityStateTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 100,
             'expiry_date' => now()->subDays(1), // Expired
         ]);
 
-        $changed = $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $changed = $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
-        $state = AvailabilityState::where('branch_id', $this->branch->id)
+        $state = AvailabilityState::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug->id)
             ->first();
 

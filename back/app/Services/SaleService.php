@@ -36,7 +36,7 @@ class SaleService
         ?string $userRole = null,
         float $taxAmount = 0,
     ): Sale {
-        return DB::transaction(function () use ($pharmacyId, $items, $discount, $payment, $userId, $shiftId, $clientRequestId, $taxAmount) {
+        return DB::transaction(function () use ($pharmacyId, $items, $discount, $payment, $userId, $shiftId, $clientRequestId, $userRole, $taxAmount) {
             // Idempotent replay: a retried submission with the same client
             // key returns the original invoice without touching stock again.
             if ($clientRequestId) {
@@ -184,38 +184,26 @@ class SaleService
     }
 
     /** Legacy full-return used by existing tests; new flow is ReturnService. */
-    public function returnSale(int $pharmacyId, int $saleId): void
+    public function returnSale(int $pharmacyId, int $saleId, ?int $userId = null): void
     {
-        $sale = Sale::where('pharmacy_id', $pharmacyId)->findOrFail($saleId);
+        $sale = Sale::where('pharmacy_id', $pharmacyId)->with('items')->findOrFail($saleId);
 
-        DB::transaction(function () use ($sale, $pharmacyId) {
-            $drugIds = [];
+        $items = $sale->items
+            ->map(fn ($i) => ['sale_item_id' => $i->id, 'qty' => (int) $i->qty - (int) ($i->returned_qty ?? 0), 'condition' => 'sellable'])
+            ->filter(fn ($i) => $i['qty'] > 0)
+            ->values()
+            ->all();
+        if ($items === []) {
+            throw ValidationException::withMessages(['sale' => 'الفاتورة مرتجعة بالكامل بالفعل.']);
+        }
 
-            foreach ($sale->items as $item) {
-                $batch = StockBatch::find($item->stock_batch_id);
-                $before = $batch ? (int) $batch->qty : null;
-                if ($batch) {
-                    $batch->qty += $item->qty;
-                    $batch->save();
-                }
+        $refundMethod = (float) $sale->cash_amount <= 0 && (float) $sale->card_amount > 0 ? 'card' : 'cash';
+        $shiftId = $userId ? $this->cashbox->currentShift($pharmacyId, $userId)?->id : null;
+        if (! $shiftId && $sale->shift_id && Shift::withoutGlobalScopes()->whereKey($sale->shift_id)->where('status', 'open')->exists()) {
+            $shiftId = (int) $sale->shift_id;
+        }
 
-                StockMovement::create([
-                    'pharmacy_id' => $sale->pharmacy_id,
-                    'drug_id' => $item->drug_id,
-                    'stock_batch_id' => $item->stock_batch_id,
-                    'type' => 'return',
-                    'qty_change' => $item->qty,
-                    'qty_before' => $before,
-                    'qty_after' => $before !== null ? $before + $item->qty : null,
-                    'ref' => 'return sale '.$sale->id,
-                ]);
-
-                $drugIds[] = $item->drug_id;
-            }
-
-            $sale->update(['status' => 'returned']);
-            $this->availability->updateAvailabilityForDrugs($pharmacyId, array_unique($drugIds));
-        });
+        app(ReturnService::class)->createCustomerReturn($pharmacyId, $sale->id, $items, null, $refundMethod, $userId, $shiftId);
     }
 
     public function calculateTotals(array $items): array

@@ -15,7 +15,7 @@ class ReceiveStockRequest extends FormRequest
     {
         return [
             'drug_id' => 'required|exists:drugs,id',
-            'batch_no' => 'required|string|max:100',
+            'batch_no' => 'nullable|string|max:100',
             'expiry_date' => 'required|date|after:today',
             'qty' => 'required|integer|min:1',
             'unit_cost' => 'nullable|numeric|min:0',

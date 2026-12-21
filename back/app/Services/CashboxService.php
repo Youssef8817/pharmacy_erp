@@ -101,7 +101,8 @@ class CashboxService
         $sales = Sale::withoutGlobalScopes()->where('shift_id', $shift->id);
         $cashSales = (float) (clone $sales)->sum('cash_amount');
         $cardSales = (float) (clone $sales)->sum('card_amount');
-        $refunds = (float) SaleReturn::withoutGlobalScopes()->where('shift_id', $shift->id)->sum('refund_amount');
+        $refunds = (float) SaleReturn::withoutGlobalScopes()->where('shift_id', $shift->id)
+            ->where('refund_method', 'cash')->sum('refund_amount');
         $expenses = (float) Expense::withoutGlobalScopes()->where('shift_id', $shift->id)
             ->where('payment_method', 'cash')->sum('amount');
 

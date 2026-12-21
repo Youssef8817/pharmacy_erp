@@ -22,7 +22,7 @@ class PharmacySeeder extends Seeder
     {
         $pharmacy = Pharmacy::firstOrCreate(
             ['name' => 'صيدلية نموذجية'],
-            ['address' => 'بغداد', 'is_published' => false],
+            ['address' => 'بغداد', 'is_published' => false, 'image_url' => DemoImages::pharmacy(0)],
         );
 
         $accounts = [

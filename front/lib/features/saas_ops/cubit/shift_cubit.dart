@@ -48,11 +48,13 @@ class ShiftState extends Equatable {
         errorMessage,
       ];
 
+  static const _unset = Object();
+
+  /// `cashbox` / `currentShift` keep their value when omitted; pass `null`
+  /// explicitly to clear them (e.g. no open shift).
   ShiftState copyWith({
-    Map<String, dynamic>? cashbox,
-    Object? cashboxUnset = const {},
-    Map<String, dynamic>? currentShift,
-    Object? currentShiftUnset = const {},
+    Object? cashbox = _unset,
+    Object? currentShift = _unset,
     List<Map<String, dynamic>>? shifts,
     String? loadingKey,
     String? errorKey,
@@ -60,8 +62,12 @@ class ShiftState extends Equatable {
     bool clearError = false,
   }) {
     return ShiftState(
-      cashbox: cashboxUnset is Map ? cashbox : this.cashbox,
-      currentShift: currentShiftUnset is Map ? currentShift : this.currentShift,
+      cashbox: identical(cashbox, _unset)
+          ? this.cashbox
+          : cashbox as Map<String, dynamic>?,
+      currentShift: identical(currentShift, _unset)
+          ? this.currentShift
+          : currentShift as Map<String, dynamic>?,
       shifts: shifts ?? this.shifts,
       loadingKey: loadingKey,
       errorKey: clearError ? null : (errorKey ?? this.errorKey),

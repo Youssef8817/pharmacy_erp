@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\AvailabilityState;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseItem;
 use App\Models\Reservation;
@@ -27,10 +26,6 @@ class TenantIsolationTest extends TestCase
 
     protected Pharmacy $pharmacyB;
 
-    protected PharmacyBranch $branchA;
-
-    protected PharmacyBranch $branchB;
-
     protected User $userA;
 
     protected User $userB;
@@ -44,22 +39,13 @@ class TenantIsolationTest extends TestCase
         $this->pharmacyA = Pharmacy::factory()->create(['name' => 'Pharmacy A']);
         $this->pharmacyB = Pharmacy::factory()->create(['name' => 'Pharmacy B']);
 
-        $this->branchA = PharmacyBranch::factory()->create([
-            'pharmacy_id' => $this->pharmacyA->id,
-        ]);
-        $this->branchB = PharmacyBranch::factory()->create([
-            'pharmacy_id' => $this->pharmacyB->id,
-        ]);
-
         $this->userA = User::factory()->create([
             'pharmacy_id' => $this->pharmacyA->id,
-            'branch_id' => $this->branchA->id,
             'role' => 'pharmacist',
         ]);
 
         $this->userB = User::factory()->create([
             'pharmacy_id' => $this->pharmacyB->id,
-            'branch_id' => $this->branchB->id,
             'role' => 'pharmacist',
         ]);
 
@@ -70,7 +56,6 @@ class TenantIsolationTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacyA->id,
-            'branch_id' => $this->branchA->id,
             'drug_id' => $this->drug->id,
             'qty' => 3, // Below threshold (5)
             'expiry_date' => now()->addDays(100),
@@ -78,7 +63,6 @@ class TenantIsolationTest extends TestCase
 
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacyB->id,
-            'branch_id' => $this->branchB->id,
             'drug_id' => $this->drug->id,
             'qty' => 3, // Below threshold (5)
             'expiry_date' => now()->addDays(100),
@@ -101,7 +85,6 @@ class TenantIsolationTest extends TestCase
     {
         StockMovement::factory()->create([
             'pharmacy_id' => $this->pharmacyA->id,
-            'branch_id' => $this->branchA->id,
             'drug_id' => $this->drug->id,
             'type' => 'receive',
             'qty_change' => 10,
@@ -109,7 +92,6 @@ class TenantIsolationTest extends TestCase
 
         StockMovement::factory()->create([
             'pharmacy_id' => $this->pharmacyB->id,
-            'branch_id' => $this->branchB->id,
             'drug_id' => $this->drug->id,
             'type' => 'receive',
             'qty_change' => 20,
@@ -130,13 +112,11 @@ class TenantIsolationTest extends TestCase
     {
         $saleA = Sale::factory()->create([
             'pharmacy_id' => $this->pharmacyA->id,
-            'branch_id' => $this->branchA->id,
             'total' => 100,
         ]);
 
         Sale::factory()->create([
             'pharmacy_id' => $this->pharmacyB->id,
-            'branch_id' => $this->branchB->id,
             'total' => 200,
         ]);
 
@@ -155,23 +135,19 @@ class TenantIsolationTest extends TestCase
     {
         $supplierA = Supplier::factory()->create([
             'pharmacy_id' => $this->pharmacyA->id,
-            'branch_id' => $this->branchA->id,
         ]);
 
         $supplierB = Supplier::factory()->create([
             'pharmacy_id' => $this->pharmacyB->id,
-            'branch_id' => $this->branchB->id,
         ]);
 
         PurchaseInvoice::factory()->create([
             'pharmacy_id' => $this->pharmacyA->id,
-            'branch_id' => $this->branchA->id,
             'supplier_id' => $supplierA->id,
         ]);
 
         PurchaseInvoice::factory()->create([
             'pharmacy_id' => $this->pharmacyB->id,
-            'branch_id' => $this->branchB->id,
             'supplier_id' => $supplierB->id,
         ]);
 

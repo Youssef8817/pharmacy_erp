@@ -64,7 +64,9 @@ class PurchaseController extends Controller
                 'notes' => $request->input('notes'),
             ],
             (int) $user->id,
-            $request->input('shift_id') ? (int) $request->input('shift_id') : null,
+            $request->input('shift_id')
+                ? (int) $request->input('shift_id')
+                : app(\App\Services\CashboxService::class)->currentShift($pharmacyId, (int) $user->id)?->id,
         );
     }
 }

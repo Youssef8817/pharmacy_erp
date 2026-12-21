@@ -22,7 +22,6 @@ import 'package:front/features/invoices/invoice_preview_screen.dart';
 import 'package:front/features/inventory/cubit/purchases_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_adjustments_cubit.dart';
 import 'package:front/features/inventory/cubit/stock_batches_cubit.dart';
-import 'package:front/features/inventory/unified_inventory_screen.dart';
 import 'package:front/features/pharma_finder/cubit/pharma_finder_cubit.dart';
 import 'package:front/features/pharma_finder/reservations_screen.dart';
 import 'package:front/features/pharma_finder/search_insights_screen.dart';
@@ -35,7 +34,17 @@ import 'package:front/features/reports/cubit/reports_cubit.dart';
 import 'package:front/features/reports/reports_screen.dart';
 import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
 import 'package:front/features/saas_ops/cubit/shift_cubit.dart';
+import 'package:front/features/saas_ops/presentation/cashbox_screen.dart';
 import 'package:front/features/saas_ops/presentation/dashboard_screen.dart';
+import 'package:front/features/saas_ops/presentation/financials_screen.dart';
+import 'package:front/features/saas_ops/presentation/inventory_hub_screen.dart';
+import 'package:front/features/saas_ops/presentation/management_screen.dart';
+import 'package:front/features/saas_ops/presentation/pharmacies_screen.dart';
+import 'package:front/features/saas_ops/presentation/products_screen.dart';
+import 'package:front/features/saas_ops/presentation/purchases_screen.dart';
+import 'package:front/features/saas_ops/presentation/returns_screen.dart';
+import 'package:front/features/saas_ops/presentation/stocktake_screen.dart';
+import 'package:front/features/saas_ops/presentation/suppliers_screen.dart';
 import 'package:front/features/saas_ops/presentation/users_settings_screen.dart';
 import 'package:front/features/sync/delta_sync.dart';
 import 'package:front/l10n/app_localizations.dart';
@@ -151,6 +160,14 @@ GoRouter createAppRouter(AuthCubit authCubit) {
         path: '/search-insights',
         builder: (_, _) => const SearchInsightsScreen(),
       ),
+      GoRoute(path: '/cashbox', builder: (_, _) => const CashboxScreen()),
+      GoRoute(path: '/products', builder: (_, _) => const ProductsScreen()),
+      GoRoute(path: '/purchases', builder: (_, _) => const PurchasesScreen()),
+      GoRoute(path: '/suppliers', builder: (_, _) => const SuppliersScreen()),
+      GoRoute(path: '/returns', builder: (_, _) => const ReturnsScreen()),
+      GoRoute(path: '/stocktakes', builder: (_, _) => const StocktakeScreen()),
+      GoRoute(path: '/financials', builder: (_, _) => const FinancialsScreen()),
+      GoRoute(path: '/pharmacies', builder: (_, _) => const PharmaciesScreen()),
     ],
   );
 }
@@ -322,11 +339,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   List<Widget> _buildPages(AuthState authState) {
-    final isOwner =
-        authState is AuthAuthenticated && authState.user.role == 'owner';
-    final canManagePharmacies =
-        authState is AuthAuthenticated &&
-        authState.user.hasPermission('pharmacies');
     final canManageUsers =
         authState is AuthAuthenticated && authState.user.hasPermission('users');
     final canManageSettings =
@@ -338,11 +350,16 @@ class _HomeShellState extends State<HomeShell> {
       PosScreen(
         onPayActionReady: (action) => _payAction = action,
         onFocusSearchReady: (action) => _focusSearchAction = action,
+        onOpenCashbox: () => context.push('/cashbox'),
       ),
-      const UnifiedInventoryScreen(),
+      const InventoryHubScreen(),
       const ReservationsScreen(),
       const ReportsScreen(),
     ];
+
+    if (ManagementScreen.hasAnyEntry(authState)) {
+      pages.add(const ManagementScreen());
+    }
 
     if (canManageUsers || canManageSettings) {
       pages.add(const UsersSettingsScreen());
@@ -355,11 +372,6 @@ class _HomeShellState extends State<HomeShell> {
     AppLocalizations l10n,
     AuthState authState,
   ) {
-    final isOwner =
-        authState is AuthAuthenticated && authState.user.role == 'owner';
-    final canManagePharmacies =
-        authState is AuthAuthenticated &&
-        authState.user.hasPermission('pharmacies');
     final canManageUsers =
         authState is AuthAuthenticated && authState.user.hasPermission('users');
     final canManageSettings =
@@ -416,6 +428,17 @@ class _HomeShellState extends State<HomeShell> {
         label: l10n.navReports,
       ),
     ];
+
+    if (ManagementScreen.hasAnyEntry(authState)) {
+      destinations.add(
+        const NavigationDestination(
+          key: ValueKey('nav-management'),
+          icon: Icon(LucideIcons.layoutGrid, size: DesignTokens.iconMd),
+          selectedIcon: Icon(LucideIcons.layoutGrid, size: DesignTokens.iconMd),
+          label: 'الإدارة',
+        ),
+      );
+    }
 
     if (canManageUsers || canManageSettings) {
       destinations.add(

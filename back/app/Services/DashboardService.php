@@ -7,6 +7,7 @@ use App\Models\Drug;
 use App\Models\Expense;
 use App\Models\Pharmacy;
 use App\Models\PurchaseInvoice;
+use App\Models\Reservation;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\StockBatch;
@@ -75,6 +76,31 @@ class DashboardService
         $openShift = $this->cashbox->currentShift($pharmacyId);
         $shiftSummary = $openShift ? $this->cashbox->shiftSummary($openShift) : null;
 
+        // Weekday series (Sat–Fri) for this week vs last week, independent of the period filter.
+        $weekStart = now()->startOfWeek(Carbon::SATURDAY);
+        $dayKeys = [6 => 'sat', 0 => 'sun', 1 => 'mon', 2 => 'tue', 3 => 'wed', 4 => 'thu', 5 => 'fri'];
+        $weekly = ['this_week' => array_fill_keys($dayKeys, 0.0), 'last_week' => array_fill_keys($dayKeys, 0.0)];
+        Sale::withoutGlobalScopes()->where('pharmacy_id', $pharmacyId)
+            ->whereBetween('created_at', [(clone $weekStart)->subWeek(), now()])
+            ->get(['created_at', 'total'])
+            ->each(function ($s) use (&$weekly, $weekStart, $dayKeys) {
+                $bucket = $s->created_at->gte($weekStart) ? 'this_week' : 'last_week';
+                $weekly[$bucket][$dayKeys[$s->created_at->dayOfWeek]] += (float) $s->total;
+            });
+        $weeklySales = collect($weekly)->map(fn ($days, $period) => ['period' => $period]
+            + array_map(fn ($v) => round($v, 2), $days))->values();
+
+        $cashTotal = (float) $salesQ()->sum('cash_amount');
+        $cardTotal = (float) $salesQ()->sum('card_amount');
+        $paidTotal = $cashTotal + $cardTotal;
+        $paymentMethods = collect([
+            ['method' => 'cash', 'label' => 'نقدي', 'amount' => round($cashTotal, 2), 'color' => 'teal'],
+            ['method' => 'card', 'label' => 'بطاقة', 'amount' => round($cardTotal, 2), 'color' => 'sky'],
+        ])->map(fn ($m) => $m + ['fraction' => $paidTotal > 0 ? round($m['amount'] / $paidTotal, 4) : 0])->values();
+
+        $activeReservations = Reservation::withoutGlobalScopes()->where('pharmacy_id', $pharmacyId)
+            ->whereIn('status', ['pending', 'accepted'])->count();
+
         return [
             'period' => ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String()],
             'kpis' => [
@@ -89,6 +115,9 @@ class DashboardService
                 'sales_change_percent' => $prevSales > 0 ? round(($totalSales - $prevSales) / $prevSales * 100, 2) : null,
             ],
             'daily_sales' => $daily,
+            'weekly_sales' => $weeklySales,
+            'payment_methods' => $paymentMethods,
+            'active_reservations' => $activeReservations,
             'inventory' => [
                 'products_count' => $perDrug->count(),
                 'total_qty' => $totalQty,

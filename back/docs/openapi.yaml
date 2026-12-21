@@ -131,6 +131,12 @@ components:
         deleted:
           type: boolean
           description: Soft delete flag. Deleted drugs remain in the feed with deleted=true so consumers can hide them via delta sync.
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Absolute URL of a representative product photo (served by the ERP under /images/drugs/, chosen by dosage form), or null. Changing it bumps updated_at, so it appears in the delta feed.
+          example: http://127.0.0.1:8003/images/drugs/tablet-1.jpg
         updated_at:
           type: string
           format: date-time
@@ -187,6 +193,12 @@ components:
         phone:
           type: string
           nullable: true
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Absolute URL of a storefront/interior photo (served by the ERP under /images/pharmacies/), or null.
+          example: http://127.0.0.1:8003/images/pharmacies/pharmacy-1.jpg
         is_24h:
           type: boolean
         working_hours:
@@ -277,6 +289,7 @@ components:
         - accepted
         - rejected
         - expired
+        - cancelled
 
     CreateReservationRequest:
       type: object
@@ -522,6 +535,65 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Reservation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /public/v1/reservations/{id}/cancel:
+    post:
+      summary: Cancel a reservation (patient-initiated)
+      description: Allowed only while status is pending or accepted; sets status to cancelled. If it was accepted, the held stock is returned to its batch via a stock_movements row (type reservation_cancelled) and availability is recomputed in the same transaction. No request body.
+      operationId: cancelReservation
+      tags:
+        - Reservations
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - status
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+                  status:
+                    type: string
+                    enum:
+                      - cancelled
+        '401':
+          description: Invalid or missing API Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Reservation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Reservation is not cancellable (status is not pending or accepted)
           content:
             application/json:
               schema:

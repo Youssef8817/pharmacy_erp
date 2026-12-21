@@ -17,7 +17,6 @@ import 'package:front/features/pos/cubit/cart_cubit.dart';
 import 'package:front/features/pos/cubit/pos_state.dart';
 import 'package:front/features/pos/cubit/sales_cubit.dart';
 import 'package:front/features/pos/data/models/sale.dart';
-import 'package:front/features/saas_ops/cubit/saas_cubits.dart';
 import 'package:front/features/saas_ops/cubit/shift_cubit.dart';
 import 'package:front/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -208,15 +207,15 @@ class _PosScreenState extends State<PosScreen> {
       cardCents = 0;
     }
 
-    int? shiftId;
-    try {
-      final section = context.read<SaasOpsCubit>().state.section(
-        'currentShift',
-      );
-      if (section is Map && section['id'] != null) {
-        shiftId = int.tryParse('${section['id']}');
-      }
-    } catch (_) {}
+    final shiftCubit = context.read<ShiftCubit>();
+    int? shiftIdOf(Map<String, dynamic>? s) =>
+        s?['id'] == null ? null : int.tryParse('${s!['id']}');
+    var shiftId = shiftIdOf(shiftCubit.state.currentShift);
+    if (shiftId == null) {
+      await shiftCubit.loadCurrentShift();
+      if (!mounted) return;
+      shiftId = shiftIdOf(shiftCubit.state.currentShift);
+    }
     if (method != 'card' && shiftId == null) {
       _showSnackBar(l10n.noOpenShift, isError: true);
       return;
@@ -245,6 +244,7 @@ class _PosScreenState extends State<PosScreen> {
 
     switch (result.status) {
       case SalesStatus.loaded:
+        unawaited(shiftCubit.loadCurrentShift());
         final sale = result.sale!;
         try {
           await printReceipt(

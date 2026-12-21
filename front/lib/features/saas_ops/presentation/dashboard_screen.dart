@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:front/core/exceptions/app_exceptions.dart';
 import 'package:front/core/json_helpers.dart';
 import 'package:front/core/theme/app_colors.dart';
 import 'package:front/core/theme/design_tokens.dart';
@@ -63,13 +64,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final shiftId = currentShift['id'] as int?;
     if (shiftId == null) return;
 
-    final actualText = await _showActualCashDialog();
-    if (actualText == null || !mounted) return;
-    final actual = double.tryParse(actualText.replaceAll(',', ''));
+    final input = await _showActualCashDialog();
+    if (input == null || !mounted) return;
+    final actual = double.tryParse(input.actual.replaceAll(',', ''));
     if (actual == null) return;
 
     try {
-      await shiftCubit.closeShift(shiftId, actual, null);
+      await shiftCubit.closeShift(shiftId, actual, input.notes);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).shiftClosedSuccess)),
@@ -78,26 +79,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${AppLocalizations.of(context).errorPrefix}: $e')),
+          SnackBar(content: Text('${AppLocalizations.of(context).errorPrefix}: ${userMessageOf(e)}')),
         );
       }
     }
   }
 
-  Future<String?> _showActualCashDialog() async {
+  Future<({String actual, String? notes})?> _showActualCashDialog() async {
     final controller = TextEditingController();
+    final notesController = TextEditingController();
     final l10n = AppLocalizations.of(context);
-    return showDialog<String>(
+    return showDialog<({String actual, String? notes})>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.closeShift),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'المبلغ الفعلي في الصندوق (ج.م)',
-            hintText: 'مثال: 8750.00',
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'المبلغ الفعلي في الصندوق (ج.م)',
+                hintText: 'مثال: 8750.00',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: notesController,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'سبب الفرق (مطلوب لو في عجز أو زيادة)',
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -105,7 +120,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
+            onPressed: () => Navigator.pop(context, (
+              actual: controller.text,
+              notes: notesController.text.trim().isEmpty
+                  ? null
+                  : notesController.text.trim(),
+            )),
             child: Text(l10n.confirmCloseShift),
           ),
         ],
@@ -599,19 +619,29 @@ class _KpiGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final todaySales = asDoubleOr(data['today_sales'], 0.0);
-    final productsCount = asIntOr(data['products_count'], 0);
-    final expectedProfit = asDoubleOr(data['expected_profit'], 0.0);
+    final kpis = asMap(data['kpis']);
+    final inventory = asMap(data['inventory']);
+    final period = asMap(data['period']);
+    final periodSales = asDoubleOr(kpis['total_sales'], 0.0);
+    final salesChange = asDouble(kpis['sales_change_percent']);
+    final productsCount = asIntOr(inventory['products_count'], 0);
+    final grossProfit = asDoubleOr(kpis['gross_profit'], 0.0);
     final activeReservations = asIntOr(data['active_reservations'], 0);
-    final lowStock = asIntOr(data['low_stock_count'], 0);
-    final expiring = asIntOr(data['expiring_count'], 0);
+    final lowStock = asIntOr(inventory['low_stock_count'], 0);
+    final expiring = asIntOr(inventory['near_expiry_30d_count'], 0);
+    final from = '${period['from'] ?? ''}';
+    final isSingleDay = from.length >= 10 &&
+        from.substring(0, 10) == '${period['to'] ?? ''}'.padRight(10).substring(0, 10);
 
     final cards = [
       _KpiCardData(
         key: 'today_sales',
-        title: l10n.salesToday,
-        value: formatCurrency(todaySales),
-        trend: '+15%',
+        title: isSingleDay ? l10n.salesToday : 'المبيعات',
+        value: formatCurrency(periodSales),
+        trend: salesChange == null
+            ? null
+            : '${salesChange >= 0 ? '+' : ''}${salesChange.toStringAsFixed(1)}%',
+        trendUp: (salesChange ?? 0) >= 0,
         icon: LucideIcons.shoppingCart,
         accent: AppColors.electricTeal,
         featuredOnMobile: true,
@@ -621,7 +651,6 @@ class _KpiGrid extends StatelessWidget {
         key: 'products_count',
         title: l10n.kpiProductsCount,
         value: formatNumber(productsCount),
-        trend: '+2%',
         icon: LucideIcons.package,
         accent: AppColors.skyBlue,
         onTap: () => onKpiTap('products_count'),
@@ -629,8 +658,7 @@ class _KpiGrid extends StatelessWidget {
       _KpiCardData(
         key: 'expected_profit',
         title: l10n.kpiExpectedProfit,
-        value: formatCurrency(expectedProfit),
-        trend: '+8%',
+        value: formatCurrency(grossProfit),
         icon: LucideIcons.trendingUp,
         accent: AppColors.warningAmber,
         onTap: () => onKpiTap('expected_profit'),
@@ -639,7 +667,6 @@ class _KpiGrid extends StatelessWidget {
         key: 'active_reservations',
         title: l10n.kpiActiveReservations,
         value: formatNumber(activeReservations),
-        trend: '+12%',
         icon: LucideIcons.calendarCheck,
         accent: AppColors.electricTeal,
         onTap: () => onKpiTap('active_reservations'),
@@ -712,7 +739,8 @@ class _KpiCardData {
     required this.key,
     required this.title,
     required this.value,
-    required this.trend,
+    this.trend,
+    this.trendUp = true,
     required this.icon,
     required this.accent,
     this.featuredOnMobile = false,
@@ -722,7 +750,10 @@ class _KpiCardData {
   final String key;
   final String title;
   final String value;
-  final String trend;
+
+  /// Change vs the previous period; null when there is no real comparison.
+  final String? trend;
+  final bool trendUp;
   final IconData icon;
   final Color accent;
   final bool featuredOnMobile;
@@ -834,25 +865,31 @@ class _KpiCard extends StatelessWidget {
                 color: textColor,
               ),
             ),
-            SizedBox(height: DesignTokens.space2),
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.trendingUp,
-                  size: 14,
-                  color: featured ? AppColors.pureWhite : AppColors.successGreen,
-                ),
-                SizedBox(width: DesignTokens.space1),
-                Text(
-                  item.trend,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: DesignTokens.weightBold,
-                    color: featured ? AppColors.pureWhite : AppColors.successGreen,
+            if (item.trend != null) ...[
+              SizedBox(height: DesignTokens.space2),
+              Row(
+                children: [
+                  Icon(
+                    item.trendUp ? LucideIcons.trendingUp : LucideIcons.trendingDown,
+                    size: 14,
+                    color: featured
+                        ? AppColors.pureWhite
+                        : (item.trendUp ? AppColors.successGreen : AppColors.errorCoral),
                   ),
-                ),
-              ],
-            ),
+                  SizedBox(width: DesignTokens.space1),
+                  Text(
+                    '${item.trend} عن الفترة السابقة',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: DesignTokens.weightBold,
+                      color: featured
+                          ? AppColors.pureWhite
+                          : (item.trendUp ? AppColors.successGreen : AppColors.errorCoral),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -948,9 +985,10 @@ class _ChartsAndAlertsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final weeklySales = asList(data['weekly_sales'], (m) => m);
     final paymentMethods = asList(data['payment_methods'], (m) => m);
-    final todaySalesShort = formatShortCurrency(asDoubleOr(data['today_sales'], 0.0));
-    final lowStock = asIntOr(data['low_stock_count'], 0);
-    final expiring = asIntOr(data['expiring_count'], 0);
+    final inventory = asMap(data['inventory']);
+    final todaySalesShort = formatShortCurrency(asDoubleOr(asMap(data['kpis'])['total_sales'], 0.0));
+    final lowStock = asIntOr(inventory['low_stock_count'], 0);
+    final expiring = asIntOr(inventory['near_expiry_30d_count'], 0);
 
     final barCard = Card(
       child: Padding(
@@ -967,6 +1005,7 @@ class _ChartsAndAlertsSection extends StatelessWidget {
         child: PaymentMethodsDonutChart(
           totalLabel: todaySalesShort,
           segments: _extractPaymentSegments(paymentMethods),
+          labels: [for (final m in paymentMethods) '${m['label'] ?? m['method'] ?? ''}'],
         ),
       ),
     );
@@ -1526,6 +1565,22 @@ class _OwnerCard extends StatelessWidget {
               ],
             ),
             SizedBox(height: DesignTokens.space3),
+            for (final (label, value) in [
+              ('الصيدليات النشطة', '${intOf(ownerData['active_pharmacies_count'])} / ${intOf(ownerData['pharmacies_count'])}'),
+              ('إجمالي المبيعات', money(ownerData['total_sales'])),
+              ('مجمل الربح', money(ownerData['gross_profit'])),
+              ('المصروفات', money(ownerData['expenses'])),
+              ('صافي التشغيل', money(ownerData['operating_result'])),
+            ])
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: DesignTokens.space1),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(label)),
+                    Text(value, style: TextStyle(fontWeight: DesignTokens.weightBold)),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

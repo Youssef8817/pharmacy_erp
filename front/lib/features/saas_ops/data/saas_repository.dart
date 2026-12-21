@@ -109,7 +109,7 @@ class SaasRepository {
   Future<Map<String, dynamic>?> currentShift() async {
     final res = await _api.get('/v1/shifts/current');
     final data = res.data;
-    if (data == null || (data is Map && data.isEmpty)) return null;
+    if (data is! Map || data['id'] == null) return null;
     return _map(data);
   }
 

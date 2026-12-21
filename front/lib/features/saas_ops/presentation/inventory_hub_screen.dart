@@ -47,7 +47,6 @@ class _InventoryHubScreenState extends State<InventoryHubScreen> {
     Drug? selectedDrug;
     StockBatch? selectedBatch;
     Supplier? selectedSupplier;
-    final batchNo = TextEditingController();
     final expiryDate = TextEditingController();
     final qty = TextEditingController();
     final unitCost = TextEditingController();
@@ -158,9 +157,8 @@ class _InventoryHubScreenState extends State<InventoryHubScreen> {
                 try {
                   await context.read<SaasOpsCubit>().receiveStock({
                     'drug_id': selectedDrug!.id,
-                    'batch_no': batchNo.text.trim().isEmpty
-                        ? null
-                        : batchNo.text.trim(),
+                    if (selectedBatch != null)
+                      'batch_no': selectedBatch!.batchNo,
                     'expiry_date': expiryDate.text.trim(),
                     'qty': int.parse(qty.text),
                     'unit_cost': double.tryParse(unitCost.text) ?? 0,

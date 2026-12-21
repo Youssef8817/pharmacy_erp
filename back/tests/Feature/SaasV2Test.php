@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\CashMovement;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Models\Sale;
 use App\Models\Shift;
 use App\Models\StockBatch;
@@ -22,8 +21,6 @@ class SaasV2Test extends TestCase
     use RefreshDatabase;
 
     protected Pharmacy $pharmacy;
-
-    protected PharmacyBranch $branch;
 
     protected User $owner;
 
@@ -44,24 +41,22 @@ class SaasV2Test extends TestCase
         $this->owner = User::create(['name' => 'Owner', 'email' => 'o@test.test', 'password' => 'password', 'role' => 'owner']);
         $this->pharmacy = Pharmacy::create(['name' => 'صيدلية الاختبار', 'owner_user_id' => $this->owner->id, 'code' => 'PH-TEST']);
         $this->owner->update(['pharmacy_id' => $this->pharmacy->id]);
-        $this->branch = $this->pharmacy->ensureDefaultBranch();
 
-        $this->pharmacist = User::create(['name' => 'Pharm', 'email' => 'p@test.test', 'password' => 'password', 'role' => 'pharmacist', 'pharmacy_id' => $this->pharmacy->id, 'branch_id' => $this->branch->id]);
-        $this->cashier = User::create(['name' => 'Cash', 'email' => 'c@test.test', 'password' => 'password', 'role' => 'cashier', 'pharmacy_id' => $this->pharmacy->id, 'branch_id' => $this->branch->id]);
+        $this->pharmacist = User::create(['name' => 'Pharm', 'email' => 'p@test.test', 'password' => 'password', 'role' => 'pharmacist', 'pharmacy_id' => $this->pharmacy->id]);
+        $this->cashier = User::create(['name' => 'Cash', 'email' => 'c@test.test', 'password' => 'password', 'role' => 'cashier', 'pharmacy_id' => $this->pharmacy->id]);
 
         $this->drug = Drug::create(['name_ar' => 'بنادول', 'name_en' => 'Panadol', 'price' => 50, 'barcodes' => ['123'], 'min_stock' => 5]);
         $this->batch = StockBatch::create([
-            'pharmacy_id' => $this->pharmacy->id, 'branch_id' => $this->branch->id,
+            'pharmacy_id' => $this->pharmacy->id,
             'drug_id' => $this->drug->id, 'batch_no' => 'B1', 'expiry_date' => now()->addYear(),
             'qty' => 100, 'initial_qty' => 100, 'unit_cost' => 30,
         ]);
-        $this->supplier = Supplier::create(['pharmacy_id' => $this->pharmacy->id, 'branch_id' => $this->branch->id, 'name' => 'مورد الاختبار']);
+        $this->supplier = Supplier::create(['pharmacy_id' => $this->pharmacy->id, 'name' => 'مورد الاختبار']);
     }
 
     private function asUser(User $user): void
     {
         app()->forgetInstance('active_pharmacy_id');
-        app()->forgetInstance('active_branch_id');
         Sanctum::actingAs($user);
     }
 
@@ -78,9 +73,9 @@ class SaasV2Test extends TestCase
         $created = $this->postJson('/api/v1/pharmacies', ['name' => 'صيدلية ثانية', 'city' => 'الجيزة'])
             ->assertCreated()->json();
         $this->assertNotEmpty($created['code']);
-        $this->assertDatabaseHas('pharmacy_branches', ['pharmacy_id' => $created['id']]);
+        $this->assertDatabaseHas('pharmacies', ['id' => $created['id']]);
 
-        Sale::create(['pharmacy_id' => $this->pharmacy->id, 'branch_id' => $this->branch->id, 'user_id' => $this->cashier->id, 'total' => 200, 'subtotal' => 200, 'cogs' => 120, 'cash_amount' => 200]);
+        Sale::create(['pharmacy_id' => $this->pharmacy->id, 'user_id' => $this->cashier->id, 'total' => 200, 'subtotal' => 200, 'cogs' => 120, 'cash_amount' => 200]);
 
         $workspace = $this->getJson('/api/v1/owner/workspace?period=30d')->assertOk()->json();
         $this->assertEquals(2, $workspace['pharmacies_count']);

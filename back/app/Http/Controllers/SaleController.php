@@ -133,7 +133,7 @@ class SaleController extends Controller
             throw ValidationException::withMessages(['pharmacy' => 'المستخدم غير مرتبط بصيدلية.']);
         }
 
-        $this->sales->returnSale($pharmacyId, $id);
+        $this->sales->returnSale($pharmacyId, $id, (int) $user->id);
 
         return ['ok' => true];
     }

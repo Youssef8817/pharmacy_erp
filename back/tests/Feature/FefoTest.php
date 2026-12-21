@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Services\FefoService;
@@ -17,8 +16,6 @@ class FefoTest extends TestCase
     use RefreshDatabase;
 
     protected Pharmacy $pharmacy;
-
-    protected PharmacyBranch $branch;
 
     protected User $user;
 
@@ -32,12 +29,8 @@ class FefoTest extends TestCase
         $this->fefo = app(FefoService::class);
 
         $this->pharmacy = Pharmacy::factory()->create();
-        $this->branch = PharmacyBranch::factory()->create([
-            'pharmacy_id' => $this->pharmacy->id,
-        ]);
         $this->user = User::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'role' => 'pharmacist',
         ]);
         $this->drug = Drug::factory()->create(['price' => 50.00]);
@@ -48,7 +41,6 @@ class FefoTest extends TestCase
         // Create batches with different expiry dates
         $batch1 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'batch_no' => 'BATCH-1',
             'expiry_date' => now()->addDays(100),
@@ -57,7 +49,6 @@ class FefoTest extends TestCase
 
         $batch2 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'batch_no' => 'BATCH-2',
             'expiry_date' => now()->addDays(50), // Expires sooner
@@ -66,14 +57,13 @@ class FefoTest extends TestCase
 
         $batch3 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'batch_no' => 'BATCH-3',
             'expiry_date' => now()->addDays(200),
             'qty' => 10,
         ]);
 
-        $batches = $this->fefo->pickBatches($this->branch->id, $this->drug->id, 15);
+        $batches = $this->fefo->pickBatches($this->pharmacy->id, $this->drug->id, 15);
 
         $this->assertCount(2, $batches);
         $this->assertEquals($batch2->id, $batches[0]->batch->id); // Soonest expiry first
@@ -86,7 +76,6 @@ class FefoTest extends TestCase
     {
         $batch1 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'batch_no' => 'BATCH-1',
             'expiry_date' => now()->addDays(100),
@@ -95,14 +84,13 @@ class FefoTest extends TestCase
 
         $batch2 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'batch_no' => 'BATCH-2',
             'expiry_date' => now()->addDays(100), // Same expiry
             'qty' => 10,
         ]);
 
-        $batches = $this->fefo->pickBatches($this->branch->id, $this->drug->id, 15);
+        $batches = $this->fefo->pickBatches($this->pharmacy->id, $this->drug->id, 15);
 
         $this->assertCount(2, $batches);
         $this->assertEquals($batch1->id, $batches[0]->batch->id); // Older ID first
@@ -112,21 +100,19 @@ class FefoTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 5,
             'expiry_date' => now()->addDays(100),
         ]);
 
         $this->expectException(InsufficientStockException::class);
-        $this->fefo->pickBatches($this->branch->id, $this->drug->id, 10);
+        $this->fefo->pickBatches($this->pharmacy->id, $this->drug->id, 10);
     }
 
     public function test_ignores_expired_batches(): void
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 100,
             'expiry_date' => now()->subDays(1), // Expired
@@ -134,13 +120,12 @@ class FefoTest extends TestCase
 
         $validBatch = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 10,
             'expiry_date' => now()->addDays(100),
         ]);
 
-        $batches = $this->fefo->pickBatches($this->branch->id, $this->drug->id, 5);
+        $batches = $this->fefo->pickBatches($this->pharmacy->id, $this->drug->id, 5);
 
         $this->assertCount(1, $batches);
         $this->assertEquals($validBatch->id, $batches[0]->batch->id);
@@ -150,7 +135,6 @@ class FefoTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 0,
             'expiry_date' => now()->addDays(100),
@@ -158,13 +142,12 @@ class FefoTest extends TestCase
 
         $validBatch = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 10,
             'expiry_date' => now()->addDays(100),
         ]);
 
-        $batches = $this->fefo->pickBatches($this->branch->id, $this->drug->id, 5);
+        $batches = $this->fefo->pickBatches($this->pharmacy->id, $this->drug->id, 5);
 
         $this->assertCount(1, $batches);
         $this->assertEquals($validBatch->id, $batches[0]->batch->id);
@@ -174,7 +157,6 @@ class FefoTest extends TestCase
     {
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 10,
             'expiry_date' => now()->addDays(100),
@@ -182,7 +164,6 @@ class FefoTest extends TestCase
 
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 20,
             'expiry_date' => now()->addDays(100),
@@ -190,13 +171,12 @@ class FefoTest extends TestCase
 
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 100,
             'expiry_date' => now()->subDays(1), // Expired
         ]);
 
-        $total = $this->fefo->getTotalAvailable($this->branch->id, $this->drug->id);
+        $total = $this->fefo->getTotalAvailable($this->pharmacy->id, $this->drug->id);
 
         $this->assertEquals(30, $total);
     }

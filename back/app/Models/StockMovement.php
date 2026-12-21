@@ -26,4 +26,9 @@ class StockMovement extends Model
     {
         return $this->belongsTo(StockBatch::class, 'stock_batch_id');
     }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

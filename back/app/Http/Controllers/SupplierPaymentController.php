@@ -39,7 +39,8 @@ class SupplierPaymentController extends Controller
             'payment_date' => 'required|date',
             'payment_method' => 'nullable|in:cash,card',
             'notes' => 'nullable|string|max:500',
-            'shift_id' => 'nullable|exists:shifts,id',
+            'shift_id' => ['nullable', \Illuminate\Validation\Rule::exists('shifts', 'id')
+                ->where('pharmacy_id', (int) $user->activePharmacyId())->where('status', 'open')],
         ]);
 
         $supplier = Supplier::withoutGlobalScopes()->findOrFail($data['supplier_id']);

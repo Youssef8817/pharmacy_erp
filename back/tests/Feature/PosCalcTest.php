@@ -6,7 +6,6 @@ use App\Exceptions\InsufficientStockException;
 use App\Models\AvailabilityState;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Models\Sale;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
@@ -22,8 +21,6 @@ class PosCalcTest extends TestCase
     use RefreshDatabase;
 
     protected Pharmacy $pharmacy;
-
-    protected PharmacyBranch $branch;
 
     protected User $user;
 
@@ -42,12 +39,8 @@ class PosCalcTest extends TestCase
         $this->availability = app(AvailabilityService::class);
 
         $this->pharmacy = Pharmacy::factory()->create();
-        $this->branch = PharmacyBranch::factory()->create([
-            'pharmacy_id' => $this->pharmacy->id,
-        ]);
         $this->user = User::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'role' => 'cashier',
         ]);
 
@@ -57,7 +50,6 @@ class PosCalcTest extends TestCase
         // Create stock batches
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug1->id,
             'qty' => 50,
             'expiry_date' => now()->addDays(100),
@@ -65,7 +57,6 @@ class PosCalcTest extends TestCase
 
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug2->id,
             'qty' => 30,
             'expiry_date' => now()->addDays(100),
@@ -92,7 +83,7 @@ class PosCalcTest extends TestCase
             ['drug_id' => $this->drug2->id, 'qty' => 1],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 0);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 0);
 
         $this->assertEquals(250.00, $sale->total); // 2*100 + 1*50
         $this->assertEquals(0, $sale->discount);
@@ -105,7 +96,7 @@ class PosCalcTest extends TestCase
             ['drug_id' => $this->drug1->id, 'qty' => 2],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 20.00);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 20.00);
 
         $this->assertEquals(180.00, $sale->total); // 2*100 - 20
         $this->assertEquals(20.00, $sale->discount);
@@ -118,7 +109,7 @@ class PosCalcTest extends TestCase
         ];
 
         $sale = $this->saleService->createSale(
-            $this->branch->id,
+            $this->pharmacy->id,
             $items,
             0,
             [],
@@ -141,7 +132,7 @@ class PosCalcTest extends TestCase
         ];
 
         $sale = $this->saleService->createSale(
-            $this->branch->id,
+            $this->pharmacy->id,
             $items,
             20.00,
             [],
@@ -164,7 +155,7 @@ class PosCalcTest extends TestCase
         ];
 
         $this->expectException(ValidationException::class);
-        $this->saleService->createSale($this->branch->id, $items, 150.00); // Discount > subtotal (100)
+        $this->saleService->createSale($this->pharmacy->id, $items, 150.00); // Discount > subtotal (100)
     }
 
     public function test_discount_cannot_be_negative(): void
@@ -174,7 +165,7 @@ class PosCalcTest extends TestCase
         ];
 
         $this->expectException(ValidationException::class);
-        $this->saleService->createSale($this->branch->id, $items, -10.00);
+        $this->saleService->createSale($this->pharmacy->id, $items, -10.00);
     }
 
     public function test_discount_at_subtotal_makes_total_zero(): void
@@ -183,7 +174,7 @@ class PosCalcTest extends TestCase
             ['drug_id' => $this->drug1->id, 'qty' => 1],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 100.00);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 100.00);
 
         $this->assertEquals(0, $sale->total);
         $this->assertEquals(100.00, $sale->discount);
@@ -194,7 +185,6 @@ class PosCalcTest extends TestCase
         // Create two batches with different expiry dates
         $batch1 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug1->id,
             'batch_no' => 'BATCH-1',
             'expiry_date' => now()->addDays(200), // Later expiry
@@ -203,7 +193,6 @@ class PosCalcTest extends TestCase
 
         $batch2 = StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug1->id,
             'batch_no' => 'BATCH-2',
             'expiry_date' => now()->addDays(50), // Sooner expiry
@@ -214,7 +203,7 @@ class PosCalcTest extends TestCase
             ['drug_id' => $this->drug1->id, 'qty' => 5],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 0);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 0);
 
         // Should deduct from batch2 (sooner expiry)
         $batch2->refresh();
@@ -234,7 +223,7 @@ class PosCalcTest extends TestCase
             ['drug_id' => $this->drug1->id, 'qty' => 2],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 0);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 0);
 
         $movements = StockMovement::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug1->id)
@@ -252,7 +241,7 @@ class PosCalcTest extends TestCase
             ['drug_id' => $this->drug1->id, 'qty' => 3],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 0);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 0);
 
         $batch = StockBatch::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug1->id)
@@ -260,7 +249,7 @@ class PosCalcTest extends TestCase
 
         $qtyAfterSale = $batch->qty;
 
-        $this->saleService->returnSale($this->branch->id, $sale->id);
+        $this->saleService->returnSale($this->pharmacy->id, $sale->id);
 
         $batch->refresh();
         $this->assertEquals($qtyAfterSale + 3, $batch->qty);
@@ -278,28 +267,28 @@ class PosCalcTest extends TestCase
     public function test_return_sale_updates_availability(): void
     {
         // Create stock with qty that will go from in_stock to low when selling
-        StockBatch::where('branch_id', $this->branch->id)
+        StockBatch::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug1->id)
             ->update(['qty' => 12]); // Threshold is 10, so 12 is in_stock, selling 3 makes it 9 (low)
 
-        $this->availability->updateAvailability($this->branch->id, $this->drug1->id);
+        $this->availability->updateAvailability($this->pharmacy->id, $this->drug1->id);
 
         $items = [
             ['drug_id' => $this->drug1->id, 'qty' => 3],
         ];
 
-        $sale = $this->saleService->createSale($this->branch->id, $items, 0);
+        $sale = $this->saleService->createSale($this->pharmacy->id, $items, 0);
 
-        $stateBeforeReturn = AvailabilityState::where('branch_id', $this->branch->id)
+        $stateBeforeReturn = AvailabilityState::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug1->id)
             ->first();
 
         // Status should be 'low' after sale
         $this->assertEquals('low', $stateBeforeReturn->status);
 
-        $this->saleService->returnSale($this->branch->id, $sale->id);
+        $this->saleService->returnSale($this->pharmacy->id, $sale->id);
 
-        $stateAfterReturn = AvailabilityState::where('branch_id', $this->branch->id)
+        $stateAfterReturn = AvailabilityState::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug1->id)
             ->first();
 
@@ -311,7 +300,7 @@ class PosCalcTest extends TestCase
     public function test_insufficient_stock_throws_exception(): void
     {
         // Only 10 in stock
-        StockBatch::where('branch_id', $this->branch->id)
+        StockBatch::where('pharmacy_id', $this->pharmacy->id)
             ->where('drug_id', $this->drug1->id)
             ->update(['qty' => 10]);
 
@@ -320,7 +309,7 @@ class PosCalcTest extends TestCase
         ];
 
         $this->expectException(InsufficientStockException::class);
-        $this->saleService->createSale($this->branch->id, $items, 0);
+        $this->saleService->createSale($this->pharmacy->id, $items, 0);
     }
 
     public function test_zero_qty_throws_exception(): void
@@ -330,6 +319,6 @@ class PosCalcTest extends TestCase
         ];
 
         $this->expectException(ValidationException::class);
-        $this->saleService->createSale($this->branch->id, $items, 0);
+        $this->saleService->createSale($this->pharmacy->id, $items, 0);
     }
 }

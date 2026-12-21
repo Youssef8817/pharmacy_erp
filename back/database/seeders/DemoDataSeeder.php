@@ -171,10 +171,11 @@ class DemoDataSeeder extends Seeder
             ['name' => 'صيدلية الشفاء', 'slug' => 'al-shifa', 'address' => 'القاهرة، مصر الجديدة', 'phone' => '+20222795100', 'is_published' => true],
             ['name' => 'صيدلية النور', 'slug' => 'al-noor', 'address' => 'الإسكندرية، سموحة', 'phone' => '+2035456789', 'is_published' => false],
             ['name' => 'صيدلية الرحمة', 'slug' => 'al-rahma', 'address' => 'الجيزة، الدقي', 'phone' => '+20233378899', 'is_published' => true],
-        ])->map(function ($data) {
+        ])->values()->map(function ($data, $idx) {
             return [
                 'slug' => $data['slug'],
                 'pharmacy' => Pharmacy::create(array_merge(Arr::except($data, 'slug'), [
+                    'image_url' => DemoImages::pharmacy($idx),
                     'lat' => rand(29000000, 31000000) / 1000000,
                     'lng' => rand(30000000, 32000000) / 1000000,
                     'is_24h' => rand(0, 1),
@@ -195,6 +196,7 @@ class DemoDataSeeder extends Seeder
                 'active_ingredient' => $ingredient,
                 'form' => $form,
                 'strength' => $strength,
+                'image_url' => DemoImages::drug($form, $idx),
                 'price' => rand(1500, 45000) / 100,
                 'barcodes' => ['622'.str_pad($idx, 9, '0', STR_PAD_LEFT)],
                 'deleted' => false,
@@ -325,7 +327,6 @@ class DemoDataSeeder extends Seeder
 
                     SaleItem::create([
                         'sale_id' => $sale->id,
-                        'pharmacy_id' => $pharmacy->id,
                         'drug_id' => $drug->id,
                         'stock_batch_id' => $batch?->id,
                         'qty' => $saleQty,
@@ -440,11 +441,11 @@ class DemoDataSeeder extends Seeder
         $cashier = User::where('email', "{$slug}-cashier@pharmacy.test")->first();
         $cashbox = app(\App\Services\CashboxService::class);
         if ($cashier && ! $cashbox->currentShift($pharmacy->id, $cashier->id)) {
-            $shift = $cashbox->openShift($pharmacy->id, $cashier->id, 1000);
+            $cashbox->openShift($pharmacy->id, $cashier->id, 1000);
             foreach ([['rent', 1500, 'إيجار شهري'], ['utilities', 350, 'كهرباء ومياه']] as [$category, $amount, $desc]) {
                 $expense = \App\Models\Expense::create([
                     'pharmacy_id' => $pharmacy->id,
-                    'shift_id' => $shift->id,
+                    'shift_id' => null,
                     'user_id' => $cashier->id,
                     'category' => $category,
                     'amount' => $amount,
@@ -452,7 +453,7 @@ class DemoDataSeeder extends Seeder
                     'payment_method' => 'cash',
                     'expense_date' => now()->toDateString(),
                 ]);
-                $cashbox->record($pharmacy->id, $shift->id, $cashier->id, 'expense', 'out', $amount, 'cash', \App\Models\Expense::class, $expense->id, $desc);
+                $cashbox->record($pharmacy->id, null, $cashier->id, 'expense', 'out', $amount, 'cash', \App\Models\Expense::class, $expense->id, $desc);
             }
         }
     }

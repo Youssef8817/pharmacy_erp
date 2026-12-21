@@ -136,7 +136,7 @@ class StockController extends Controller
         return $this->stock->receive(
             $pharmacyId,
             (int) $request->input('drug_id'),
-            $request->input('batch_no'),
+            $request->input('batch_no') ?: 'B'.now()->format('ymdHis'),
             $request->input('expiry_date'),
             (int) $request->input('qty'),
             [

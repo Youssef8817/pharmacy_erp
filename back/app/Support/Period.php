@@ -14,7 +14,7 @@ class Period
 
         return match ($preset) {
             'yesterday' => [now()->subDay()->startOfDay(), now()->subDay()->endOfDay()],
-            '7d', 'last7' => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
+            '7d', 'last7', 'week' => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
             '30d', 'last30' => [now()->subDays(29)->startOfDay(), now()->endOfDay()],
             'month' => [now()->startOfMonth(), now()->endOfMonth()],
             'custom' => [

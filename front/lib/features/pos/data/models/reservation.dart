@@ -5,6 +5,7 @@ enum ReservationStatus {
   accepted,
   rejected,
   expired,
+  cancelled,
   unknown;
 
   static ReservationStatus fromWire(dynamic value) {
@@ -17,6 +18,8 @@ enum ReservationStatus {
         return ReservationStatus.rejected;
       case 'expired':
         return ReservationStatus.expired;
+      case 'cancelled':
+        return ReservationStatus.cancelled;
       default:
         return ReservationStatus.unknown;
     }

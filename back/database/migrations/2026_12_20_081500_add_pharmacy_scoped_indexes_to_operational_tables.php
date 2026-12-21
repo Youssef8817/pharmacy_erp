@@ -38,11 +38,8 @@ return new class extends Migration
             $table->index(['pharmacy_id', 'created_at'], 'purchase_invoices_pharmacy_created_index');
         });
 
-        // Index for drugs search by name
-        Schema::table('drugs', function (Blueprint $table) {
-            $table->index('name_ar', 'drugs_name_ar_index');
-            $table->index('name_en', 'drugs_name_en_index');
-        });
+        // drugs name_ar/name_en indexes already exist from
+        // 2026_12_09_191651_add_missing_indexes_to_operational_tables.
     }
 
     public function down(): void
@@ -57,11 +54,6 @@ return new class extends Migration
 
         Schema::table('stock_movements', function (Blueprint $table) {
             $table->dropIndex('stock_movements_pharmacy_drug_type_created_index');
-        });
-
-        Schema::table('drugs', function (Blueprint $table) {
-            $table->dropIndex('drugs_name_ar_index');
-            $table->dropIndex('drugs_name_en_index');
         });
 
         Schema::table('reservations', function (Blueprint $table) {

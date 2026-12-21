@@ -29,7 +29,8 @@ class StorePurchaseRequest extends FormRequest
             'paid_amount' => 'nullable|numeric|min:0',
             'payment_method' => 'nullable|in:cash,card,mixed,credit',
             'notes' => 'nullable|string|max:1000',
-            'shift_id' => 'nullable|exists:shifts,id',
+            'shift_id' => ['nullable', \Illuminate\Validation\Rule::exists('shifts', 'id')
+                ->where('pharmacy_id', (int) $this->user()?->activePharmacyId())->where('status', 'open')],
         ];
     }
 }

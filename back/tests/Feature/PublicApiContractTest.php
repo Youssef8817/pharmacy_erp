@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\ApiClient;
 use App\Models\Drug;
 use App\Models\Pharmacy;
-use App\Models\PharmacyBranch;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Notifications\ReservationStatusChanged;
@@ -21,8 +20,6 @@ class PublicApiContractTest extends TestCase
 
     protected Pharmacy $pharmacy;
 
-    protected PharmacyBranch $branch;
-
     protected User $user;
 
     protected Drug $drug;
@@ -37,13 +34,8 @@ class PublicApiContractTest extends TestCase
         $this->availability = app(AvailabilityService::class);
 
         $this->pharmacy = Pharmacy::factory()->create(['is_published' => true]);
-        $this->branch = PharmacyBranch::factory()->create([
-            'pharmacy_id' => $this->pharmacy->id,
-            'is_published' => true,
-        ]);
         $this->user = User::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'role' => 'pharmacist',
         ]);
         $this->drug = Drug::factory()->create(['price' => 20.00]);
@@ -51,12 +43,11 @@ class PublicApiContractTest extends TestCase
 
         StockBatch::factory()->create([
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'qty' => 15,
             'expiry_date' => now()->addDays(100),
         ]);
-        $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
     }
 
     protected function consumer()
@@ -64,14 +55,14 @@ class PublicApiContractTest extends TestCase
         return $this->withHeaders(['X-API-Key' => $this->apiClient->key]);
     }
 
-    public function test_availability_snapshot_includes_branch_id_and_published_flag(): void
+    public function test_availability_snapshot_includes_pharmacy_id_and_published_flag(): void
     {
         $response = $this->consumer()->getJson('/api/public/v1/availability/changes');
 
         $response->assertOk();
         $item = collect($response->json('items'))->firstWhere('drug_id', $this->drug->id);
         $this->assertNotNull($item);
-        $this->assertEquals($this->branch->id, $item['branch_id']);
+        $this->assertEquals($this->pharmacy->id, $item['pharmacy_id']);
         $this->assertTrue($item['is_published']);
         $this->assertEquals('in_stock', $item['status']);
     }
@@ -84,7 +75,7 @@ class PublicApiContractTest extends TestCase
         // Price-only change (status stays in_stock) — previously dropped by the feed filter.
         sleep(1);
         $this->drug->update(['price' => 99.50]);
-        $this->availability->updateAvailability($this->branch->id, $this->drug->id);
+        $this->availability->updateAvailability($this->pharmacy->id, $this->drug->id);
 
         $response = $this->consumer()
             ->getJson('/api/public/v1/availability/changes?cursor='.urlencode($cursor));
@@ -143,7 +134,6 @@ class PublicApiContractTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('status', 'pending')
-            ->assertJsonPath('branch_id', $this->branch->id)
             ->assertJsonPath('pharmacy_id', $this->pharmacy->id);
         $this->assertArrayNotHasKey('patient_name', $response->json());
         $this->assertArrayNotHasKey('phone', $response->json());
@@ -151,24 +141,12 @@ class PublicApiContractTest extends TestCase
         $this->assertDatabaseHas('reservations', [
             'id' => $response->json('id'),
             'pharmacy_id' => $this->pharmacy->id,
-            'branch_id' => $this->branch->id,
             'drug_id' => $this->drug->id,
             'status' => 'pending',
         ]);
     }
 
-    public function test_create_reservation_with_branch_id_still_works(): void
-    {
-        $response = $this->consumer()->postJson('/api/public/v1/reservations', [
-            'branch_id' => $this->branch->id,
-            'drug_id' => $this->drug->id,
-            'qty' => 1,
-        ]);
-
-        $response->assertCreated()->assertJsonPath('branch_id', $this->branch->id);
-    }
-
-    public function test_create_reservation_without_pharmacy_or_branch_fails(): void
+    public function test_create_reservation_without_pharmacy_fails(): void
     {
         $this->consumer()->postJson('/api/public/v1/reservations', [
             'drug_id' => $this->drug->id,
@@ -224,7 +202,6 @@ class PublicApiContractTest extends TestCase
 
         $otherPharmacyUser = User::factory()->create([
             'pharmacy_id' => Pharmacy::factory()->create()->id,
-            'branch_id' => null,
             'role' => 'pharmacist',
         ]);
         $otherToken = $otherPharmacyUser->createToken('test')->plainTextToken;
@@ -282,7 +259,7 @@ class PublicApiContractTest extends TestCase
             ->postJson("/api/v1/reservations/{$id}/accept")
             ->assertOk();
 
-        $this->app(\App\Services\ReservationService::class)->expire($id);
+        app(\App\Services\ReservationService::class)->expire($id);
 
         Notification::assertSentTo(new AnonymousNotifiable, ReservationStatusChanged::class, function ($notification, $channels, $notifiable) {
             return $notifiable->routeNotificationFor('sms') === '01011111111'

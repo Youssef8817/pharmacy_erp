@@ -24,6 +24,7 @@ class PublicController extends Controller
         $items = $q->limit(50)->get();
         $items->each(function ($drug) {
             $drug->deleted = (bool) ($drug->deleted || $drug->trashed());
+            $drug->image_url = $this->absoluteUrl($drug->image_url);
         });
         $hasMore = $items->count() === 50;
         $last = $items->last();
@@ -43,6 +44,7 @@ class PublicController extends Controller
         $q = Pharmacy::orderBy('updated_at')->orderBy('id');
         $q = $this->cursor->applyToQuery($q, $cursor);
         $items = $q->limit(50)->get();
+        $items->each(fn ($p) => $p->image_url = $this->absoluteUrl($p->image_url));
         $hasMore = $items->count() === 50;
         $last = $items->last();
         $nextCursor = $last ? $this->cursor->encode($last->updated_at->format('Y-m-d H:i:s'), $last->id) : null;
@@ -146,5 +148,22 @@ class PublicController extends Controller
             'created_at' => $reservation->created_at?->toISOString(),
             'updated_at' => $reservation->updated_at?->toISOString(),
         ], 201);
+    }
+
+    public function cancelExternalReservation(int $id, ReservationService $reservationService)
+    {
+        $reservation = $reservationService->cancel($id);
+
+        return response()->json(['id' => $reservation->id, 'status' => $reservation->status]);
+    }
+
+    /** DB stores public-relative paths (/images/...); consumers get absolute URLs. */
+    private function absoluteUrl(?string $path): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        return preg_match('#^https?://#i', $path) ? $path : url($path);
     }
 }

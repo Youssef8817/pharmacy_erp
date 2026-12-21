@@ -32,7 +32,9 @@ class ShiftController extends Controller
         $shift = $this->cashbox->currentShift($pharmacyId, (int) $r->user()->id)
             ?? ($r->user()->role !== 'cashier' ? $this->cashbox->currentShift($pharmacyId) : null);
 
-        return $shift ? array_merge($shift->toArray(), ['summary' => $this->cashbox->shiftSummary($shift)]) : null;
+        return $shift
+            ? array_merge($shift->toArray(), ['summary' => $this->cashbox->shiftSummary($shift)])
+            : response()->json(null);
     }
 
     public function open(Request $r)

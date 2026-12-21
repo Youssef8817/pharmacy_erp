@@ -108,17 +108,21 @@ class PaymentMethodsDonutChart extends StatelessWidget {
     super.key,
     required this.totalLabel,
     required this.segments,
+    this.labels = const [],
   });
 
   final String totalLabel;
   final List<(double, Color)> segments;
+
+  /// Legend text per segment, same order as [segments].
+  final List<String> labels;
 
   @override
   Widget build(BuildContext context) {
     final hasData = segments.isNotEmpty && segments.any((s) => s.$1 > 0);
 
     if (!hasData) {
-      return _EmptyChart(message: 'لا توجد بيانات طرق الدفع');
+      return const _EmptyChart(title: 'طرق الدفع', message: 'لا توجد بيانات طرق الدفع');
     }
 
     return Column(
@@ -163,6 +167,21 @@ class PaymentMethodsDonutChart extends StatelessWidget {
             ),
           ),
         ),
+        if (labels.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              for (var i = 0; i < segments.length && i < labels.length; i++)
+                _LegendDot(
+                  color: segments[i].$2,
+                  label: '${labels[i]} ${(segments[i].$1 * 100).toStringAsFixed(0)}%',
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -253,8 +272,9 @@ class _DonutPainter extends CustomPainter {
 }
 
 class _EmptyChart extends StatelessWidget {
-  const _EmptyChart({required this.message});
+  const _EmptyChart({this.title = 'المبيعات الأسبوعية', required this.message});
 
+  final String title;
   final String message;
 
   @override
@@ -263,8 +283,8 @@ class _EmptyChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'المبيعات الأسبوعية',
+        Text(
+          title,
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
         ),
         const SizedBox(height: 16),

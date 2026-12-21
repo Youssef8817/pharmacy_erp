@@ -9,7 +9,7 @@ class Pharmacy extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['owner_user_id', 'code', 'trade_name', 'name', 'email', 'country', 'governorate', 'city', 'tax_id', 'license_no', 'currency', 'language', 'timezone', 'status', 'settings', 'address', 'lat', 'lng', 'phone', 'is_24h', 'working_hours', 'is_published', 'last_activity_at'];
+    protected $fillable = ['owner_user_id', 'code', 'trade_name', 'name', 'email', 'country', 'governorate', 'city', 'tax_id', 'license_no', 'currency', 'language', 'timezone', 'status', 'settings', 'address', 'lat', 'lng', 'phone', 'image_url', 'is_24h', 'working_hours', 'is_published', 'last_activity_at'];
 
     protected $casts = [
         'settings' => 'array',
@@ -60,6 +60,6 @@ class Pharmacy extends Model
     {
         $settings = $this->settings ?? [];
 
-        return $settings[$key] ?? $default;
+        return $settings[$key] ?? \App\Http\Controllers\SettingsController::DEFAULTS[$key] ?? $default;
     }
 }

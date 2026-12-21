@@ -26,4 +26,9 @@ class StockBatch extends Model
     {
         return $this->belongsTo(Drug::class);
     }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
 }
